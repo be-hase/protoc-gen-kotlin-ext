@@ -27,6 +27,7 @@ class Proto2Test {
             oneOfA = null,
             oneOfB = null,
             optionalGroup = null,
+            uRLConfig = null,
             repeatedGroupList = listOf(),
         )
         assertThat(message.optionalStringOrNull).isNull()
@@ -49,6 +50,7 @@ class Proto2Test {
             oneOfA = null,
             oneOfB = 1,
             optionalGroup = Proto2MessageExtensions.OptionalGroup(value = "group"),
+            uRLConfig = Proto2MessageExtensions.URLConfig(value = "url"),
             repeatedGroupList = listOf(Proto2MessageExtensions.RepeatedGroup(value = "group")),
         )
         assertThat(messageWithValues.optionalStringOrNull).isEqualTo("optional")

@@ -8,6 +8,7 @@ import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
+import dev.hsbrysk.protoc.gen.util.deprecatedAnnotation
 import dev.hsbrysk.protoc.gen.util.javaName
 import dev.hsbrysk.protoc.gen.util.javaPackage
 import dev.hsbrysk.protoc.gen.util.javaPascalName
@@ -50,6 +51,9 @@ class FactoryGenerator : Generator {
         val className = ClassName(messageDescriptor.javaPackage, messageDescriptor.name)
 
         return FunSpec.builder(messageDescriptor.name).apply {
+            if (messageDescriptor.options.deprecated) {
+                addAnnotation(deprecatedAnnotation("Message ${messageDescriptor.name} is deprecated"))
+            }
             messageDescriptor.fields.forEach { fieldDescriptor ->
                 addParameter(fieldDescriptor.javaName, fieldDescriptor.parameterTypeName)
             }

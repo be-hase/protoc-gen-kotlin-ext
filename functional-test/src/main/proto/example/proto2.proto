@@ -26,6 +26,11 @@ message Proto2Message {
     optional string value = 15;
   }
 
+  // Kotlin exposes Java's `getURLConfig()` as `urlConfig`, not `uRLConfig`.
+  optional group URLConfig = 16 {
+    optional string value = 17;
+  }
+
   extensions 100 to 199;
 }
 

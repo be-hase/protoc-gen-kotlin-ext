@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+
+message DeprecatedFieldMessage {
+  optional string deprecated_string = 1 [deprecated = true];
+  DeprecatedFieldNested deprecated_message = 2 [deprecated = true];
+}
+
+message DeprecatedFieldNested {
+  optional string value = 1;
+}
+
+message DeprecatedMessage {
+  option deprecated = true;
+
+  optional string value = 1;
+}

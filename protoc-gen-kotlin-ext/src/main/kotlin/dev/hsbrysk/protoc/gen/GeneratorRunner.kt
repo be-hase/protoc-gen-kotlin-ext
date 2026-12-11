@@ -7,6 +7,7 @@ import com.google.protobuf.JavaFeaturesProto
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorRequest
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse.Feature
+import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.FileSpec
 import dev.hsbrysk.protoc.gen.util.javaPackage
 import dev.hsbrysk.protoc.gen.util.pascalCase
@@ -70,6 +71,12 @@ object GeneratorRunner {
                 val fileSpecBuilder = FileSpec.builder(
                     fileDescriptor.javaPackage,
                     fileDescriptor.protoFileName.pascalCase() + "KtExtensions",
+                )
+                // The generated code calls deprecated Java APIs for deprecated fields / messages.
+                // Suppress the warnings only in the generated file (declarations themselves are marked
+                // `@Deprecated`, so callers still get warnings).
+                fileSpecBuilder.addAnnotation(
+                    AnnotationSpec.builder(Suppress::class).addMember("%S", "DEPRECATION").build(),
                 )
                 generators.forEach { it.apply(fileSpecBuilder, fileDescriptor) }
                 fileSpecBuilder.build()
