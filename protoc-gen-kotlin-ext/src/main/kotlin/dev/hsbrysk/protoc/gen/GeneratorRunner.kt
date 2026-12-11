@@ -61,12 +61,13 @@ object GeneratorRunner {
      */
     private fun generateFileSpecs(request: CodeGeneratorRequest): List<FileSpec> {
         val compileOptions = CompileOption.parseOptions(request)
-        val generators = compileOptions.map { it.generator() }
+        val generators = compileOptions.mapNotNull { it.generator() }
 
         val fileDescriptorMap = buildFileDescriptorMap(request)
 
         return request.fileToGenerateList
             .map { fileDescriptorMap.getValue(it) }
+            .filter { CompileOption.PROTO2 in compileOptions || !it.isProto2 }
             .map { fileDescriptor ->
                 val fileSpecBuilder = FileSpec.builder(
                     fileDescriptor.javaPackage,
@@ -82,6 +83,10 @@ object GeneratorRunner {
                 fileSpecBuilder.build()
             }
     }
+
+    // `syntax` is empty for proto2 files without a `syntax` statement.
+    private val FileDescriptor.isProto2: Boolean
+        get() = toProto().syntax !in setOf("proto3", "editions")
 
     /**
      * key: proto file, value FileDescriptor

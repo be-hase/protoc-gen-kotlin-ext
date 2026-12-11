@@ -39,6 +39,14 @@ class GeneratorRunnerTest {
     }
 
     @Test
+    fun `main proto2 disabled`() {
+        val response = runMain(request("proto2-"))
+
+        // The proto2 file is skipped, so only the proto3 file is generated (the behavior before v1.3.0).
+        assertThat(response.fileList.map { it.name }).isEqualTo(listOf("com/example/PersonKtExtensions.kt"))
+    }
+
+    @Test
     fun `main factory disabled`() {
         val response = runMain(request("factory-"))
 

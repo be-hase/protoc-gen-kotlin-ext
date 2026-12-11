@@ -8,7 +8,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin.
 
 | Syntax | Supported |
 |--------|-----------|
-| proto2 | ✓ |
+| proto2 | ✓ (since v1.3.0, can be disabled with the [`proto2-` option](#compile-options)) |
 | proto3 | ✓ |
 | editions (edition 2023, 2024, 2026) | ✓ |
 
@@ -328,6 +328,11 @@ The following options are available. Appending `+` to the end of an option enabl
 - `messageOrNullGetter`
     - Whether to generate `orNull` extension functions for optional message fields (default: off)
     - Not needed when using protobuf-kotlin.
+- `proto2`
+    - Whether to generate code for proto2 files (default: on)
+    - proto2 files were skipped before v1.3.0. If the code generated for proto2 files conflicts with the code for
+      other files (e.g. a proto2 file and a proto3 file in the same Java package define messages with the same
+      name), you can disable it with `proto2-` to restore the previous behavior.
 
 When specifying multiple options, please separate them with commas. For
 example, `factory-, orNullGetter+, messageOrNullGetter+`

@@ -9,19 +9,20 @@ import com.google.protobuf.compiler.PluginProtos
 import dev.hsbrysk.protoc.gen.CompileOption.FACTORY
 import dev.hsbrysk.protoc.gen.CompileOption.MESSAGE_OR_NULL_GETTER
 import dev.hsbrysk.protoc.gen.CompileOption.OR_NULL_GETTER
+import dev.hsbrysk.protoc.gen.CompileOption.PROTO2
 import org.junit.jupiter.api.Test
 
 class CompileOptionTest {
     @Test
     fun parseOptions() {
-        // The default is `FACTORY, SCALAR_OR_NULL_GETTER`.
+        // The default is `FACTORY, OR_NULL_GETTER, PROTO2`.
         assertThat(
             CompileOption.parseOptions(
                 PluginProtos.CodeGeneratorRequest.newBuilder()
                     .setParameter("")
                     .build(),
             ),
-        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER))
+        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER, PROTO2))
 
         // It's okay to specify explicitly (though it's meaningless).
         assertThat(
@@ -30,7 +31,7 @@ class CompileOptionTest {
                     .setParameter("factory+, orNullGetter+")
                     .build(),
             ),
-        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER))
+        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER, PROTO2))
 
         // Enable all.
         assertThat(
@@ -39,13 +40,13 @@ class CompileOptionTest {
                     .setParameter("messageOrNullGetter+")
                     .build(),
             ),
-        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER, MESSAGE_OR_NULL_GETTER))
+        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER, MESSAGE_OR_NULL_GETTER, PROTO2))
 
         // Disable all.
         assertThat(
             CompileOption.parseOptions(
                 PluginProtos.CodeGeneratorRequest.newBuilder()
-                    .setParameter("factory-, orNullGetter-")
+                    .setParameter("factory-, orNullGetter-, proto2-")
                     .build(),
             ),
         ).isEqualTo(setOf())
@@ -59,7 +60,15 @@ class CompileOptionTest {
                     .setParameter("orNullGetter-")
                     .build(),
             ),
-        ).isEqualTo(setOf(FACTORY))
+        ).isEqualTo(setOf(FACTORY, PROTO2))
+
+        assertThat(
+            CompileOption.parseOptions(
+                PluginProtos.CodeGeneratorRequest.newBuilder()
+                    .setParameter("proto2-")
+                    .build(),
+            ),
+        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER))
 
         // Disabling an option that is off by default is also fine.
         assertThat(
@@ -68,7 +77,7 @@ class CompileOptionTest {
                     .setParameter("messageOrNullGetter-")
                     .build(),
             ),
-        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER))
+        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER, PROTO2))
     }
 
     @Test
@@ -80,7 +89,7 @@ class CompileOptionTest {
                     .setParameter("factory-, factory+")
                     .build(),
             ),
-        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER))
+        ).isEqualTo(setOf(FACTORY, OR_NULL_GETTER, PROTO2))
 
         assertThat(
             CompileOption.parseOptions(
@@ -88,7 +97,7 @@ class CompileOptionTest {
                     .setParameter("factory+, factory-")
                     .build(),
             ),
-        ).isEqualTo(setOf(OR_NULL_GETTER))
+        ).isEqualTo(setOf(OR_NULL_GETTER, PROTO2))
     }
 
     @Test
