@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+
+// The factory `NoFieldsMessage()` has the same signature as the private no-arg constructor of the Java class.
+message NoFieldsMessage {}

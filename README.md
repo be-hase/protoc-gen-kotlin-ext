@@ -185,6 +185,30 @@ Since the plugin is created using the same mechanism as protoc-gen-grpc-kotlin, 
 - [Maven](https://github.com/grpc/grpc-kotlin/blob/master/compiler/README.md#maven)
 - [Manual protoc Usage](https://github.com/grpc/grpc-kotlin/blob/master/compiler/README.md#manual-protoc-usage)
 
+### Importing factory functions
+
+Factory functions are generated as top-level functions in the Java package (e.g. `example.protocol.Person`).
+
+If the Java class is nested in the file class (`java_multiple_files = false`, which is the default for proto2 / proto3
+/ edition 2023, or `features.(pb.java).nest_in_file_class = YES` in edition 2024 or later), the class and the factory
+function have different fully qualified names:
+
+- Java class: `example.protocol.PersonOuterClass.Person`
+- Factory function: `example.protocol.Person`
+
+In this case, import both. If only the class is imported, `Person(...)` resolves to the (private) Java constructor and
+fails to compile (e.g. `Named arguments are prohibited for non-Kotlin functions`).
+
+```kotlin
+import example.protocol.Person // factory function
+import example.protocol.PersonOuterClass.Person // Java class
+
+val person: Person = Person(firstName = "Ryosuke", /* ... */)
+```
+
+If the Java class is not nested in the file class (`java_multiple_files = true`, or the default in edition 2024 or
+later), the class and the factory function have the same fully qualified name, so a single import is enough.
+
 ## Motivation
 
 ### Challenges with Optional Field (Field Presence)
