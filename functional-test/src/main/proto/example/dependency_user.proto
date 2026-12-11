@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package example;
+
+// Types of `dependency_types.proto` are available through `import public`.
+import "example/dependency_public.proto";
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+
+message DependencyUser {
+  example.dependency.DependencyMessage message = 1;
+  example.dependency.DependencyMessage.Nested nested = 2;
+  optional example.dependency.DependencyMessage.NestedEnum nested_enum = 3;
+  optional example.dependency.DependencyEnum enum_value = 4;
+  repeated example.dependency.DependencyMessage.Nested nested_list = 5;
+  map<string, example.dependency.DependencyEnum> enum_map = 6;
+}

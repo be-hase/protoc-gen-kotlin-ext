@@ -12,9 +12,8 @@ import com.squareup.kotlinpoet.FileSpec
 import dev.hsbrysk.protoc.gen.util.javaClassFiles
 import dev.hsbrysk.protoc.gen.util.javaPackage
 import dev.hsbrysk.protoc.gen.util.javaTopLevelClassNames
-import dev.hsbrysk.protoc.gen.util.pascalCase
+import dev.hsbrysk.protoc.gen.util.kotlinFileName
 import dev.hsbrysk.protoc.gen.util.path
-import dev.hsbrysk.protoc.gen.util.protoFileName
 
 object GeneratorRunner {
     @JvmStatic
@@ -74,7 +73,7 @@ object GeneratorRunner {
             .map { fileDescriptor ->
                 val fileSpecBuilder = FileSpec.builder(
                     fileDescriptor.javaPackage,
-                    fileDescriptor.protoFileName.pascalCase() + "KtExtensions",
+                    fileDescriptor.kotlinFileName,
                 )
                 // The generated code calls deprecated Java APIs for deprecated fields / messages.
                 // Suppress the warnings only in the generated file (declarations themselves are marked

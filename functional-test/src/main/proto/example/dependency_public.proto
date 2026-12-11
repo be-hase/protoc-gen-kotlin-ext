@@ -1,0 +1,6 @@
+syntax = "proto3";
+
+package example.dependency;
+
+// Re-exports `dependency_types.proto`.
+import public "example/dependency_types.proto";

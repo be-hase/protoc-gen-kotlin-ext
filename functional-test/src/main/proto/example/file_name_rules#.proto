@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = false;
+
+// protoc-gen-java appends `_` to the file class name if the file name ends with `#`: `FileNameRules_`.
+message FileNameRulesMessage {
+  optional string value = 1;
+}

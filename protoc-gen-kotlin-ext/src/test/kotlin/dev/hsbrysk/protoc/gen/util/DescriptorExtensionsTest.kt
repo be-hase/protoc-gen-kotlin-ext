@@ -70,6 +70,14 @@ class DescriptorExtensionsTest {
                 arrayOf(),
             ).protoFileName,
         ).isEqualTo("hoge")
+
+        // `.protodevel` is also stripped, like protoc.
+        assertThat(
+            FileDescriptor.buildFrom(
+                FileDescriptorProto.newBuilder().setName("com/example/hoge.protodevel").build(),
+                arrayOf(),
+            ).protoFileName,
+        ).isEqualTo("hoge")
     }
 
     @Test
