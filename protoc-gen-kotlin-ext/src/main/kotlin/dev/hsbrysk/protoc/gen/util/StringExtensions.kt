@@ -39,3 +39,26 @@ private fun String.underscoresToCamelCase(capitalizeFirstLetter: Boolean): Strin
         append('_')
     }
 }
+
+/**
+ * Convert a file name to Pascal case for Kotlin file names.
+ * Unlike [pascalCase], letters other than ASCII are kept, and any other character (e.g. `-`, `.`) is a word separator.
+ */
+internal fun String.fileNamePascalCase(): String = buildString {
+    var capitalizeNext = true
+    for (c in this@fileNamePascalCase) {
+        when {
+            c.isDigit() -> {
+                append(c)
+                capitalizeNext = true
+            }
+            c.isLetter() -> {
+                append(if (capitalizeNext) c.uppercase() else c)
+                capitalizeNext = false
+            }
+            else -> {
+                capitalizeNext = true
+            }
+        }
+    }
+}

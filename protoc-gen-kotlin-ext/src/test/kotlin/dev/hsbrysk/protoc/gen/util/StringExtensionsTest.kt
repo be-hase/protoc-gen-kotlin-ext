@@ -32,4 +32,15 @@ class StringExtensionsTest {
         assertThat("_hoge".camelCase()).isEqualTo("Hoge")
         assertThat("K8s_cluster".camelCase()).isEqualTo("k8SCluster")
     }
+
+    @Test
+    fun fileNamePascalCase() {
+        assertThat("".fileNamePascalCase()).isEqualTo("")
+        assertThat("hoge_bar".fileNamePascalCase()).isEqualTo("HogeBar")
+        assertThat("hoge.bar-fuga".fileNamePascalCase()).isEqualTo("HogeBarFuga")
+        assertThat("k8s_cluster".fileNamePascalCase()).isEqualTo("K8SCluster")
+        // Unlike `pascalCase`, letters other than ASCII are kept.
+        assertThat("café".fileNamePascalCase()).isEqualTo("Café")
+        assertThat("あ-_い".fileNamePascalCase()).isEqualTo("あい")
+    }
 }

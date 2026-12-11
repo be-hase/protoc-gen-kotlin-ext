@@ -18,6 +18,9 @@ class NamingEdgeCaseTest {
 
         val nestedInFileClass: ParameterShadowNested = ParameterShadowNested(ParameterShadowNested = "c")
         assertThat(nestedInFileClass.ParameterShadowNestedOrNull).isEqualTo("c")
+
+        val packageShadow: ParameterShadowPackage = ParameterShadowPackage(ParameterShadowPackage = "d", example = "e")
+        assertThat(packageShadow.exampleOrNull).isEqualTo("e")
     }
 
     @Test

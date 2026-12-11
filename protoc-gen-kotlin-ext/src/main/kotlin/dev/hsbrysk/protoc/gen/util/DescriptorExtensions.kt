@@ -36,6 +36,7 @@ internal val FileDescriptor.javaPackage: String
  */
 internal val FileDescriptor.protoFileName: String
     get() {
+        // Used to derive the Java file class name, so follow protoc-gen-java.
         // Same as `StripProto` in protoc
         val baseName = name.substringAfterLast('/')
         return when {
@@ -43,6 +44,14 @@ internal val FileDescriptor.protoFileName: String
             else -> baseName.removeSuffix(".proto")
         }
     }
+
+/**
+ * The name of the Kotlin file generated for the proto file (without the extension).
+ *
+ * e.g. `foo_bar.proto` -> `FooBarKtExtensions`
+ */
+internal val FileDescriptor.kotlinFileName: String
+    get() = name.substringAfterLast('/').removeSuffix(".proto").fileNamePascalCase() + "KtExtensions"
 
 /**
  * Gets the Java package of the class corresponding to the descriptor.

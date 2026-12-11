@@ -27,16 +27,21 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
         fileDescriptor: Descriptors.FileDescriptor,
     ) {
         fileDescriptor.messageTypes.forEach { messageDescriptor ->
-            applyRecursively(FileSpecBuilder(fileSpecBuilder, fileDescriptor.javaPackage), messageDescriptor)
+            applyRecursively(
+                fileSpecBuilder,
+                FileSpecBuilder(fileSpecBuilder, fileDescriptor.javaPackage),
+                messageDescriptor,
+            )
         }
     }
 
     // Process recursively, including nested types.
     private fun applyRecursively(
+        fileSpecBuilder: FileSpec.Builder,
         builder: SpecBuilder,
         messageDescriptor: Descriptor,
     ) {
-        val funSpec = buildFactoryFunSpec(messageDescriptor)
+        val funSpec = buildFactoryFunSpec(fileSpecBuilder, messageDescriptor)
         if (funSpec.parameterSlots <= builder.maxParameterSlots) {
             builder.addFunction(funSpec)
         } else {
@@ -58,13 +63,16 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
             // (Technically, it would be fine as long as the signatures don't match, but just to be safe)
             val objectSpecBuilder = TypeSpec.objectBuilder(builder.objectName(messageDescriptor.name + "Extensions"))
             nestedTypes.forEach { nestedMessageDescriptor ->
-                applyRecursively(ObjectSpecBuilder(objectSpecBuilder), nestedMessageDescriptor)
+                applyRecursively(fileSpecBuilder, ObjectSpecBuilder(objectSpecBuilder), nestedMessageDescriptor)
             }
             builder.addType(objectSpecBuilder.build())
         }
     }
 
-    private fun buildFactoryFunSpec(messageDescriptor: Descriptor): FunSpec {
+    private fun buildFactoryFunSpec(
+        fileSpecBuilder: FileSpec.Builder,
+        messageDescriptor: Descriptor,
+    ): FunSpec {
         val className = ClassName(messageDescriptor.javaPackage, messageDescriptor.name)
 
         return FunSpec.builder(messageDescriptor.name).apply {
@@ -78,13 +86,16 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
 
             // To avoid variable name collisions, a `_` prefix is intentionally added.
             val parameterNames = messageDescriptor.fields.map { it.javaName }.toSet()
-            if (className.simpleName in parameterNames || className.simpleNames.first() in parameterNames) {
-                // A parameter shadows the message class (e.g. `optional string _m = 1;` in `message M`
-                // generates `fun M(M: String?)`), so refer to the class by its fully qualified name.
-                beginControlFlow("val _builder = %L.newBuilder().apply", className.fullyQualifiedReference)
-            } else {
-                beginControlFlow("val _builder = %T.newBuilder().apply", className)
+            if (parameterNames.any { it in className.shadowableNames }) {
+                // A parameter can shadow the reference to the message class (e.g. `optional string _m = 1;` in
+                // `message M` generates `fun M(M: String?)`), so refer to the class by an import alias.
+                // Parameter names never start with `_`, so the alias can't be shadowed.
+                val alias = "_" + (className.packageName.split('.') + className.simpleNames)
+                    .filter { it.isNotEmpty() }
+                    .joinToString("_")
+                fileSpecBuilder.addAliasedImport(className, alias)
             }
+            beginControlFlow("val _builder = %T.newBuilder().apply", className)
             messageDescriptor.fields.forEach { fieldDescriptor ->
                 if (fieldDescriptor.parameterTypeName.isNullable) {
                     addStatement("%N?.let·{ ${fieldDescriptor.builderMethodName}(it) }", fieldDescriptor.javaName)
@@ -102,9 +113,11 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
     private val FieldDescriptor.parameterTypeName: TypeName
         get() = if (isRequired) typeName.copy(nullable = false) else typeName
 
-    // e.g. `` `com`.`example`.`Outer`.`M` `` (backticks so that any segment can be a Kotlin keyword)
-    private val ClassName.fullyQualifiedReference: String
-        get() = (packageName.split('.').filter { it.isNotEmpty() } + simpleNames).joinToString(".") { "`$it`" }
+    // Names that KotlinPoet may emit as the first segment of a reference to the class:
+    // the simple names, the first package segment, or an import alias that KotlinPoet generates on conflicts
+    // (the concatenated simple names).
+    private val ClassName.shadowableNames: Set<String>
+        get() = simpleNames.toSet() + packageName.substringBefore('.') + simpleNames.joinToString("")
 
     // The number of JVM local variable slots used by the parameters (`long` / `double` use 2 slots).
     private val FunSpec.parameterSlots: Int
