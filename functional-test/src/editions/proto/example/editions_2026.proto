@@ -1,0 +1,44 @@
+edition = "2026";
+
+package example;
+
+import option "google/protobuf/java_features.proto";
+
+option java_package = "example.protocol";
+
+// Java class naming in edition 2026 is the same as in edition 2024:
+// `features.(pb.java).nest_in_file_class` defaults to `NO`, and the file class is named `{FileName}Proto`.
+message Editions2026Message {
+  string implicit_string = 1 [features.field_presence = IMPLICIT];
+  string explicit_string = 2;
+  Nested nested = 3;
+  Editions2026Enum enum_fd = 4;
+  Editions2026NestedInFileMessage nested_in_file = 5;
+  repeated string repeated_string = 6;
+  map<string, string> map_field = 7;
+  oneof test_one_of {
+    string one_of_a = 8;
+    string one_of_b = 9;
+  }
+  GroupLike grouplike = 10 [features.message_encoding = DELIMITED];
+  string required_value = 11 [features.field_presence = LEGACY_REQUIRED];
+
+  message Nested {
+    string value = 1;
+  }
+
+  message GroupLike {
+    string value = 1;
+  }
+}
+
+enum Editions2026Enum {
+  EDITIONS2026_ENUM_UNSPECIFIED = 0;
+  EDITIONS2026_ENUM_A = 1;
+}
+
+message Editions2026NestedInFileMessage {
+  option features.(pb.java).nest_in_file_class = YES;
+
+  string value = 1;
+}
