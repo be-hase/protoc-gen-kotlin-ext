@@ -333,6 +333,7 @@ class DescriptorExtensionsTest {
                 every { isMapField } returns false
                 every { isRepeated } returns false
                 every { name } returns "hoge_bar"
+                every { type } returns FieldDescriptor.Type.STRING
                 every { containingType } returns noOtherFields
             }.javaName,
         ).isEqualTo("hogeBar")
@@ -343,6 +344,7 @@ class DescriptorExtensionsTest {
                 every { isMapField } returns false
                 every { isRepeated } returns true
                 every { name } returns "hoge_bar"
+                every { type } returns FieldDescriptor.Type.STRING
                 every { containingType } returns noOtherFields
             }.javaName,
         ).isEqualTo("hogeBarList")
@@ -353,6 +355,7 @@ class DescriptorExtensionsTest {
                 every { isMapField } returns true
                 every { isRepeated } returns true
                 every { name } returns "hoge_bar"
+                every { type } returns FieldDescriptor.Type.STRING
                 every { containingType } returns noOtherFields
             }.javaName,
         ).isEqualTo("hogeBarMap")

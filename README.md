@@ -9,7 +9,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin.
 | Syntax | Supported |
 |--------|-----------|
 | proto3 | ✓ |
-| editions (edition 2023 and later) | ✓ |
+| editions (edition 2023, 2024) | ✓ |
 | proto2 | - |
 
 Requires `protobuf-java` 4.x or later.

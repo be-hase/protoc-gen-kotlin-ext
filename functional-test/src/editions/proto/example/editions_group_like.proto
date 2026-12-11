@@ -1,0 +1,23 @@
+edition = "2023";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+
+message EditionsGroupLikeMessage {
+  message GroupLike {
+    string value = 1;
+  }
+  message NotGroupLike {
+    string value = 1;
+  }
+
+  // "group-like" field (migrated from proto2 group): protoc-gen-java uses the type name (`getGroupLike()`).
+  GroupLike grouplike = 1 [features.message_encoding = DELIMITED];
+  // Field name does not match the type name, so the field name is used (`getNotGroupLikeField()`).
+  NotGroupLike not_group_like_field = 2 [features.message_encoding = DELIMITED];
+
+  // LEGACY_REQUIRED: the factory parameter is non-nullable.
+  string required_value = 3 [features.field_presence = LEGACY_REQUIRED];
+}

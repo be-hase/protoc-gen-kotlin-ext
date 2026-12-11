@@ -1,0 +1,14 @@
+edition = "2024";
+
+package example;
+
+import option "google/protobuf/java_features.proto";
+
+option java_package = "example.protocol";
+
+// The file class name is derived from the file name with punctuation removed: `Editions2024PunctuatedNameProto`.
+message Editions2024PunctuatedNameMessage {
+  option features.(pb.java).nest_in_file_class = YES;
+
+  string value = 1;
+}

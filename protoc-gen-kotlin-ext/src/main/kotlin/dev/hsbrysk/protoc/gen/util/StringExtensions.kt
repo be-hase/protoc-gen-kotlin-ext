@@ -2,10 +2,12 @@ package dev.hsbrysk.protoc.gen.util
 
 /**
  * Convert kebab case or snake case to Pascal case (a.k.a. upper camel case).
+ * Any character other than letters and digits (e.g. `-`, `.`) is treated as a word separator,
+ * like `UnderscoresToCamelCase` in protoc-gen-java.
  */
 internal fun String.pascalCase(): String = buildString {
     var capitalizeNext = true
-    for (c in hyphenToUnderscore()) {
+    for (c in normalizeSeparators()) {
         when {
             c == '_' -> {
                 capitalizeNext = true
@@ -27,7 +29,7 @@ internal fun String.pascalCase(): String = buildString {
  */
 internal fun String.camelCase(): String = buildString {
     var capitalizeNext = false
-    for ((i, c) in hyphenToUnderscore().withIndex()) {
+    for ((i, c) in normalizeSeparators().withIndex()) {
         when {
             c == '_' -> {
                 capitalizeNext = true
@@ -47,5 +49,5 @@ internal fun String.camelCase(): String = buildString {
     }
 }
 
-// We want to support both `-` and `_`, so...
-private fun String.hyphenToUnderscore() = replace("-", "_")
+// Treat any character other than letters and digits (e.g. `-`, `.`) as `_`.
+private fun String.normalizeSeparators() = map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")

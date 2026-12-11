@@ -170,17 +170,30 @@ internal val FieldDescriptor.javaPascalName: String
 
 private val FieldDescriptor.escapedCamelName: String
     get() = if (isForbiddenJavaName) {
-        name.camelCase() + "_"
+        javaBaseName.camelCase() + "_"
     } else {
-        name.camelCase()
+        javaBaseName.camelCase()
     }
 
 private val FieldDescriptor.escapedPascalName: String
     get() = if (isForbiddenJavaName) {
-        name.pascalCase() + "_"
+        javaBaseName.pascalCase() + "_"
     } else {
-        name.pascalCase()
+        javaBaseName.pascalCase()
     }
+
+// protoc's Java generator uses the message type name instead of the field name for "group-like" fields
+// (e.g. `FooBar foobar = 1 [features.message_encoding = DELIMITED];` generates `getFooBar()`).
+// Keep in sync with `IsGroupLike` in protobuf's src/google/protobuf/descriptor.cc
+private val FieldDescriptor.javaBaseName: String
+    get() = if (isGroupLike) messageType.name else name
+
+private val FieldDescriptor.isGroupLike: Boolean
+    get() = type == FieldDescriptor.Type.GROUP &&
+        !isExtension &&
+        name == messageType.name.lowercase() &&
+        messageType.file == file &&
+        messageType.containingType == containingType
 
 // protoc's Java generator appends the field number to the accessors of both fields when
 // two fields in the same message would generate conflicting accessor names
@@ -253,7 +266,7 @@ private val forbiddenJavaNames = setOf(
 )
 
 private val FieldDescriptor.isForbiddenJavaName: Boolean
-    get() = name.pascalCase() in forbiddenJavaNames
+    get() = javaBaseName.pascalCase() in forbiddenJavaNames
 
 /**
  * kotlinpoetのTypeName

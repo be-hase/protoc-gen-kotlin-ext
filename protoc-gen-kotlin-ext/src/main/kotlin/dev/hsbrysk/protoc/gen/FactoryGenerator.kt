@@ -6,6 +6,7 @@ import com.google.protobuf.Descriptors.FieldDescriptor
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import dev.hsbrysk.protoc.gen.util.javaName
 import dev.hsbrysk.protoc.gen.util.javaPackage
@@ -50,14 +51,14 @@ class FactoryGenerator : Generator {
 
         return FunSpec.builder(messageDescriptor.name).apply {
             messageDescriptor.fields.forEach { fieldDescriptor ->
-                addParameter(fieldDescriptor.javaName, fieldDescriptor.typeName)
+                addParameter(fieldDescriptor.javaName, fieldDescriptor.parameterTypeName)
             }
             returns(className)
 
             // To avoid variable name collisions, a `_` prefix is intentionally added.
             beginControlFlow("val _builder = %T.newBuilder().apply", className)
             messageDescriptor.fields.forEach { fieldDescriptor ->
-                if (fieldDescriptor.typeName.isNullable) {
+                if (fieldDescriptor.parameterTypeName.isNullable) {
                     addStatement("%N?.let·{ ${fieldDescriptor.builderMethodName}(it) }", fieldDescriptor.javaName)
                 } else {
                     addStatement("${fieldDescriptor.builderMethodName}(%N)", fieldDescriptor.javaName)
@@ -67,6 +68,11 @@ class FactoryGenerator : Generator {
             addStatement("return _builder.build()")
         }.build()
     }
+
+    // Required fields (proto2 `required` / editions `LEGACY_REQUIRED`) have presence, but `build()` throws
+    // if they are not set, so the parameter is non-nullable.
+    private val FieldDescriptor.parameterTypeName: TypeName
+        get() = if (isRequired) typeName.copy(nullable = false) else typeName
 
     private val FieldDescriptor.builderMethodName: String
         get() = when {
