@@ -323,6 +323,8 @@ The following options are available. Appending `+` to the end of an option enabl
 
 - `factory`
     - Whether to generate a factory (default: on)
+    - The factory is not generated for a message with too many fields, because the JVM limits the number of method
+      parameters (255 slots; `Long` / `Double` use 2 slots). Other extensions are still generated.
 - `orNullGetter`
     - Whether to generate `orNull` extension functions for optional scalar fields (default: on)
 - `messageOrNullGetter`

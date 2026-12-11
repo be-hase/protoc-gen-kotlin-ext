@@ -8,6 +8,7 @@ import com.google.protobuf.Descriptors.EnumDescriptor
 import com.google.protobuf.Descriptors.FieldDescriptor
 import com.google.protobuf.Descriptors.FieldDescriptor.JavaType
 import com.google.protobuf.Descriptors.FileDescriptor
+import com.google.protobuf.Descriptors.ServiceDescriptor
 import com.google.protobuf.JavaFeaturesProto
 import com.google.protobuf.JavaFeaturesProto.JavaFeatures.NestInFileClassFeature.NestInFileClass
 import com.squareup.kotlinpoet.BOOLEAN
@@ -55,6 +56,13 @@ internal val Descriptor.javaPackage: String
  */
 internal val EnumDescriptor.javaPackage: String
     get() = javaPackage(EnumDescriptorWrapper(this))
+
+/**
+ * Gets the Java package of the class corresponding to the service descriptor
+ * (only generated with `java_generic_services = true`).
+ */
+internal val ServiceDescriptor.javaPackage: String
+    get() = javaPackage(ServiceDescriptorWrapper(this))
 
 private fun javaPackage(descriptor: DescriptorWrapper): String {
     var javaPackage = descriptor.file.javaPackage
@@ -326,6 +334,15 @@ class EnumDescriptorWrapper(private val delegate: EnumDescriptor) : DescriptorWr
         get() = delegate.file
     override val containingType: Descriptor?
         get() = delegate.containingType
+    override val features: FeatureSet
+        get() = delegate.toProto().options.features
+}
+
+class ServiceDescriptorWrapper(private val delegate: ServiceDescriptor) : DescriptorWrapper {
+    override val file: FileDescriptor
+        get() = delegate.file
+    override val containingType: Descriptor?
+        get() = null // services are always top-level
     override val features: FeatureSet
         get() = delegate.toProto().options.features
 }

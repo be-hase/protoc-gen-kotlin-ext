@@ -63,9 +63,11 @@ enum class CompileOption(private val option: String) {
 
 /**
  * The generator for the option, or `null` if the option doesn't correspond to a generator.
+ *
+ * @param reservedClassNames See [FactoryGenerator].
  */
-fun CompileOption.generator(): Generator? = when (this) {
-    CompileOption.FACTORY -> FactoryGenerator()
+fun CompileOption.generator(reservedClassNames: Set<String> = emptySet()): Generator? = when (this) {
+    CompileOption.FACTORY -> FactoryGenerator(reservedClassNames)
     CompileOption.OR_NULL_GETTER -> OrNullGetterGenerator()
     CompileOption.MESSAGE_OR_NULL_GETTER -> MessageOrNullGetterGenerator()
     CompileOption.PROTO2 -> null
