@@ -1,0 +1,43 @@
+syntax = "proto2";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+
+message Proto2Message {
+  optional string optional_string = 1;
+  optional int32 optional_int32 = 2 [default = 42];
+  required string required_string = 3;
+  required Proto2Nested required_message = 4;
+  optional Proto2Nested optional_message = 5;
+  optional Proto2Enum closed_enum = 6;
+  required Proto2Enum required_enum = 7;
+  repeated string repeated_string = 8;
+  map<string, Proto2Nested> map_field = 9;
+  oneof test_one_of {
+    string one_of_a = 10;
+    int32 one_of_b = 11;
+  }
+  optional group OptionalGroup = 12 {
+    optional string value = 13;
+  }
+  repeated group RepeatedGroup = 14 {
+    optional string value = 15;
+  }
+
+  extensions 100 to 199;
+}
+
+extend Proto2Message {
+  optional string extension_string = 100;
+}
+
+message Proto2Nested {
+  optional string value = 1;
+}
+
+enum Proto2Enum {
+  PROTO2_ENUM_A = 1;
+  PROTO2_ENUM_B = 2;
+}

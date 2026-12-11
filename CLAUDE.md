@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNull` extension properties for optional fields and data-class-like factory functions. It does not generate its own message classes — it only generates additional code on top of the classes produced by the official protobuf-java. Only proto3 and editions (2023 / 2024 / 2026) are targeted; proto2 files are skipped.
+A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNull` extension properties for optional fields and data-class-like factory functions. It does not generate its own message classes — it only generates additional code on top of the classes produced by the official protobuf-java. proto2, proto3 and editions (2023 / 2024 / 2026) are targeted.
 
 ## Common Commands
 

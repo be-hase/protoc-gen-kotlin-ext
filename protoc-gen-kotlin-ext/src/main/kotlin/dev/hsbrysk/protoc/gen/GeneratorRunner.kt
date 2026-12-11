@@ -66,7 +66,6 @@ object GeneratorRunner {
 
         return request.fileToGenerateList
             .map { fileDescriptorMap.getValue(it) }
-            .filter { it.toProto().syntax in setOf("proto3", "editions") } // Only target proto3 and editions.
             .map { fileDescriptor ->
                 val fileSpecBuilder = FileSpec.builder(
                     fileDescriptor.javaPackage,
