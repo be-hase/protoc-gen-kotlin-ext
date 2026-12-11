@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = false;
+
+// The outer class name conflicts with a *nested* message, so protoc-gen-java names it `{FileName}OuterClass`.
+message OuterClassSameNestedMessageEnclosing {
+  optional string name = 1;
+  OuterClassSameNestedMessage nested = 2;
+
+  message OuterClassSameNestedMessage {
+    optional string name = 1;
+  }
+}

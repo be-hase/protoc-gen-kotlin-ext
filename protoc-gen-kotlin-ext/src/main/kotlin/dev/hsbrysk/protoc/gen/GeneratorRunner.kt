@@ -1,6 +1,9 @@
 package dev.hsbrysk.protoc.gen
 
+import com.google.protobuf.DescriptorProtos.Edition
 import com.google.protobuf.Descriptors.FileDescriptor
+import com.google.protobuf.ExtensionRegistry
+import com.google.protobuf.JavaFeaturesProto
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorRequest
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse.Feature
@@ -18,7 +21,12 @@ object GeneratorRunner {
         val fileSpecs = generateFileSpecs(generatorRequest)
 
         val generatorResponse = CodeGeneratorResponse.newBuilder()
-            .setSupportedFeatures(Feature.FEATURE_PROTO3_OPTIONAL_VALUE.toLong())
+            .setSupportedFeatures(
+                Feature.FEATURE_PROTO3_OPTIONAL_VALUE.toLong() or
+                    Feature.FEATURE_SUPPORTS_EDITIONS_VALUE.toLong(),
+            )
+            .setMinimumEdition(Edition.EDITION_PROTO2_VALUE)
+            .setMaximumEdition(Edition.EDITION_2024_VALUE)
             .addAllFile(
                 fileSpecs.map {
                     CodeGeneratorResponse.File.newBuilder()
@@ -37,7 +45,14 @@ object GeneratorRunner {
      * ref: https://github.com/protocolbuffers/protobuf/blob/8f831e973a93a1c204abd27b545622ae1d82cae0/src/google/protobuf/compiler/plugin.proto
      */
     private fun parseGeneratorRequest(): CodeGeneratorRequest = System.`in`.buffered().use {
-        CodeGeneratorRequest.parseFrom(it)
+        CodeGeneratorRequest.parseFrom(it, extensionRegistry)
+    }
+
+    /**
+     * Register `pb.java` features so that `features.(pb.java).*` options can be read from descriptors.
+     */
+    private val extensionRegistry: ExtensionRegistry = ExtensionRegistry.newInstance().apply {
+        JavaFeaturesProto.registerAllExtensions(this)
     }
 
     /**
@@ -51,7 +66,7 @@ object GeneratorRunner {
 
         return request.fileToGenerateList
             .map { fileDescriptorMap.getValue(it) }
-            .filter { it.toProto().syntax == "proto3" } // Only target proto3.
+            .filter { it.toProto().syntax in setOf("proto3", "editions") } // Only target proto3 and editions.
             .map { fileDescriptor ->
                 val fileSpecBuilder = FileSpec.builder(
                     fileDescriptor.javaPackage,

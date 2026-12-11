@@ -1,0 +1,46 @@
+edition = "2024";
+
+package example;
+
+import option "google/protobuf/java_features.proto";
+
+option java_package = "example.protocol";
+
+// In edition 2024, `features.(pb.java).nest_in_file_class` defaults to `NO`,
+// so top-level types are generated as top-level Java classes.
+message Editions2024Message {
+  string implicit_string = 1 [features.field_presence = IMPLICIT];
+  string explicit_string = 2;
+  Editions2024Message.Nested nested = 3;
+  Editions2024Enum enum_fd = 4;
+  Editions2024NestedInFileMessage nested_in_file = 5;
+  Editions2024NestedInFileEnum nested_in_file_enum = 6;
+
+  message Nested {
+    string value = 1;
+  }
+}
+
+enum Editions2024Enum {
+  EDITIONS2024_ENUM_UNSPECIFIED = 0;
+  EDITIONS2024_ENUM_A = 1;
+}
+
+// `nest_in_file_class = YES` nests the class in the file class, which is named `{FileName}Proto` by default.
+message Editions2024NestedInFileMessage {
+  option features.(pb.java).nest_in_file_class = YES;
+
+  string value = 1;
+  Nested nested = 2;
+
+  message Nested {
+    string value = 1;
+  }
+}
+
+enum Editions2024NestedInFileEnum {
+  option features.(pb.java).nest_in_file_class = YES;
+
+  EDITIONS2024_NESTED_IN_FILE_ENUM_UNSPECIFIED = 0;
+  EDITIONS2024_NESTED_IN_FILE_ENUM_A = 1;
+}

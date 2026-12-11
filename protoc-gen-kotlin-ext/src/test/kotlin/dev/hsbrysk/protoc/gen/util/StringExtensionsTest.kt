@@ -14,6 +14,7 @@ class StringExtensionsTest {
         assertThat("Hoge_Bar".pascalCase()).isEqualTo("HogeBar")
         assertThat("あ-_い".pascalCase()).isEqualTo("あい")
         assertThat("k8s_cluster".pascalCase()).isEqualTo("K8SCluster")
+        assertThat("hoge.bar-fuga".pascalCase()).isEqualTo("HogeBarFuga")
     }
 
     @Test

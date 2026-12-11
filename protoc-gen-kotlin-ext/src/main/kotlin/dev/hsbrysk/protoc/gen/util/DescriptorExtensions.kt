@@ -1,11 +1,15 @@
 package dev.hsbrysk.protoc.gen.util
 
 import com.google.protobuf.ByteString
+import com.google.protobuf.DescriptorProtos.Edition
+import com.google.protobuf.DescriptorProtos.FeatureSet
 import com.google.protobuf.Descriptors.Descriptor
 import com.google.protobuf.Descriptors.EnumDescriptor
 import com.google.protobuf.Descriptors.FieldDescriptor
 import com.google.protobuf.Descriptors.FieldDescriptor.JavaType
 import com.google.protobuf.Descriptors.FileDescriptor
+import com.google.protobuf.JavaFeaturesProto
+import com.google.protobuf.JavaFeaturesProto.JavaFeatures.NestInFileClassFeature.NestInFileClass
 import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.DOUBLE
@@ -55,19 +59,8 @@ internal val EnumDescriptor.javaPackage: String
 private fun javaPackage(descriptor: DescriptorWrapper): String {
     var javaPackage = descriptor.file.javaPackage
 
-    // When `java_multiple_files = false`, a class using the proto filename is generated.
-    // At this time, if there is an inner class with the same name, it will be named `xxxOuterClass`.
-    if (!descriptor.file.options.javaMultipleFiles) {
-        var outerClassName = descriptor.file.options.javaOuterClassname.ifEmpty {
-            descriptor.file.protoFileName.pascalCase()
-        }
-        val foundDuplicate = descriptor.file.enumTypes.any { it.name == outerClassName } ||
-            descriptor.file.messageTypes.any { it.name == outerClassName } ||
-            descriptor.file.services.any { it.name == outerClassName }
-        if (foundDuplicate) {
-            outerClassName += "OuterClass"
-        }
-        javaPackage += ".$outerClassName"
+    if (descriptor.topLevel.isNestedInFileClass) {
+        javaPackage += ".${descriptor.file.javaOuterClassName}"
     }
 
     val enclosingClassNames = enclosingClassNames(mutableListOf(), descriptor)
@@ -77,6 +70,66 @@ private fun javaPackage(descriptor: DescriptorWrapper): String {
 
     return javaPackage
 }
+
+private val FileDescriptor.isEdition2024OrLater: Boolean
+    get() = toProto().edition.number >= Edition.EDITION_2024_VALUE
+
+/**
+ * Whether the generated Java class of this top-level type is nested in the file class.
+ *
+ * - proto2 / proto3 / edition 2023: controlled by `java_multiple_files` (default: nested)
+ * - edition 2024 or later: controlled by `features.(pb.java).nest_in_file_class` (default: `NO`).
+ *   This feature can only be set on top-level messages, enums and services (not on the file).
+ *
+ * ref: https://protobuf.dev/editions/features/#java-nest_in_file
+ */
+private val DescriptorWrapper.isNestedInFileClass: Boolean
+    get() = if (file.isEdition2024OrLater) {
+        features.getExtension(JavaFeaturesProto.java_).nestInFileClass == NestInFileClass.YES
+    } else {
+        !file.options.javaMultipleFiles
+    }
+
+/**
+ * The name of the Java file class (a.k.a. outer class) generated for the proto file.
+ *
+ * - If `java_outer_classname` is specified, it is used as is.
+ * - edition 2024 or later: `{FileName}Proto`
+ * - proto2 / proto3 / edition 2023: `{FileName}`, or `{FileName}OuterClass` if it conflicts with a type
+ *   declared in the file (including nested types).
+ *
+ * ref: https://protobuf.dev/reference/java/java-proto-names/
+ */
+internal val FileDescriptor.javaOuterClassName: String
+    get() {
+        if (options.javaOuterClassname.isNotEmpty()) {
+            return options.javaOuterClassname
+        }
+        val defaultName = protoFileName.pascalCase()
+        if (isEdition2024OrLater) {
+            // protoc reports an error instead of appending `OuterClass` when a conflict occurs.
+            return defaultName + "Proto"
+        }
+        return if (hasConflictingClassName(defaultName)) defaultName + "OuterClass" else defaultName
+    }
+
+private fun FileDescriptor.hasConflictingClassName(className: String): Boolean =
+    enumTypes.any { it.name == className } ||
+        services.any { it.name == className } ||
+        messageTypes.any { it.hasConflictingClassName(className) }
+
+private fun Descriptor.hasConflictingClassName(className: String): Boolean = name == className ||
+    enumTypes.any { it.name == className } ||
+    nestedTypes.any { it.hasConflictingClassName(className) }
+
+private val DescriptorWrapper.topLevel: DescriptorWrapper
+    get() {
+        var topLevel = this
+        while (true) {
+            val containingType = topLevel.containingType ?: return topLevel
+            topLevel = MessageDescriptorWrapper(containingType)
+        }
+    }
 
 // The method signature is not ideal...
 private fun enclosingClassNames(
@@ -117,17 +170,30 @@ internal val FieldDescriptor.javaPascalName: String
 
 private val FieldDescriptor.escapedCamelName: String
     get() = if (isForbiddenJavaName) {
-        name.camelCase() + "_"
+        javaBaseName.camelCase() + "_"
     } else {
-        name.camelCase()
+        javaBaseName.camelCase()
     }
 
 private val FieldDescriptor.escapedPascalName: String
     get() = if (isForbiddenJavaName) {
-        name.pascalCase() + "_"
+        javaBaseName.pascalCase() + "_"
     } else {
-        name.pascalCase()
+        javaBaseName.pascalCase()
     }
+
+// protoc's Java generator uses the message type name instead of the field name for "group-like" fields
+// (e.g. `FooBar foobar = 1 [features.message_encoding = DELIMITED];` generates `getFooBar()`).
+// Keep in sync with `IsGroupLike` in protobuf's src/google/protobuf/descriptor.cc
+private val FieldDescriptor.javaBaseName: String
+    get() = if (isGroupLike) messageType.name else name
+
+private val FieldDescriptor.isGroupLike: Boolean
+    get() = type == FieldDescriptor.Type.GROUP &&
+        !isExtension &&
+        name == messageType.name.lowercase() &&
+        messageType.file == file &&
+        messageType.containingType == containingType
 
 // protoc's Java generator appends the field number to the accessors of both fields when
 // two fields in the same message would generate conflicting accessor names
@@ -200,7 +266,7 @@ private val forbiddenJavaNames = setOf(
 )
 
 private val FieldDescriptor.isForbiddenJavaName: Boolean
-    get() = name.pascalCase() in forbiddenJavaNames
+    get() = javaBaseName.pascalCase() in forbiddenJavaNames
 
 /**
  * kotlinpoetのTypeName
@@ -236,6 +302,14 @@ private fun typeName(descriptor: FieldDescriptor): TypeName {
 private interface DescriptorWrapper {
     val file: FileDescriptor
     val containingType: Descriptor?
+
+    /**
+     * Features explicitly declared on the descriptor (not resolved).
+     *
+     * Note: `getOptions().features` cannot be used because protobuf-java strips features from options
+     * when building descriptors.
+     */
+    val features: FeatureSet
 }
 
 class MessageDescriptorWrapper(private val delegate: Descriptor) : DescriptorWrapper {
@@ -243,6 +317,8 @@ class MessageDescriptorWrapper(private val delegate: Descriptor) : DescriptorWra
         get() = delegate.file
     override val containingType: Descriptor?
         get() = delegate.containingType
+    override val features: FeatureSet
+        get() = delegate.toProto().options.features
 }
 
 class EnumDescriptorWrapper(private val delegate: EnumDescriptor) : DescriptorWrapper {
@@ -250,4 +326,6 @@ class EnumDescriptorWrapper(private val delegate: EnumDescriptor) : DescriptorWr
         get() = delegate.file
     override val containingType: Descriptor?
         get() = delegate.containingType
+    override val features: FeatureSet
+        get() = delegate.toProto().options.features
 }
