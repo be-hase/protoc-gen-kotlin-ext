@@ -14,10 +14,12 @@ A protoc compiler plugin that generates useful extension code for Kotlin.
 
 Requires `protobuf-java` 4.x or later.
 
+To use editions, your `protoc` must also support the edition you use (tested with `protoc` 4.37.0).
+
 ## Features
 
 - Generate `*OrNull` extension properties for optional field
-    - In [protoc-gen-kotlin](https://protobuf.dev/getting-started/kotlintutorial/), this extension properties is only
+    - In [protoc-gen-kotlin](https://protobuf.dev/getting-started/kotlintutorial/), these extension properties are only
       provided for message types. We provide it for scalar types as well.
     - https://github.com/protocolbuffers/protobuf/issues/12935
 - Generate factory functions that resemble data class constructors
@@ -148,7 +150,7 @@ Since the plugin is created using the same mechanism as protoc-gen-grpc-kotlin, 
 
 ## Motivation
 
-### Challenges with Pptional Field (Field Presence)
+### Challenges with Optional Field (Field Presence)
 
 From protobuf 3.12, the long-awaited optional field (Field Presence) has been reintroduced. This allows the
 representation of null (as in java/kotlin).

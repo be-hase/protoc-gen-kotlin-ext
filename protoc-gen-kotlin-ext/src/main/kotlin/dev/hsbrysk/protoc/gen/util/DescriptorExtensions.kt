@@ -276,7 +276,7 @@ internal val FieldDescriptor.typeName: TypeName
         isMapField -> {
             val keyDescriptor = messageType.findFieldByName("key")
             val valueDescriptor = messageType.findFieldByName("value")
-            // TODO: Consider nullable.
+            // Map keys and values can't be null in protobuf-java, so they are non-nullable.
             MAP.parameterizedBy(typeName(keyDescriptor), typeName(valueDescriptor))
         }
         isRepeated -> LIST.parameterizedBy(typeName(this))

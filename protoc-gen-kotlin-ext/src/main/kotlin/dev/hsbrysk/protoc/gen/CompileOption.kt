@@ -36,10 +36,7 @@ enum class CompileOption(private val option: String) {
                     val isOn = parameter.takeLast(1) == "+"
                     val option = parameter.dropLast(1)
 
-                    // TODO: Since `Enum.entries` was added in Kotlin 1.8.20 and is relatively new, we won't use it yet.
-                    // https://zenn.dev/maxfie1d/articles/b121c8893ea759
-                    @Suppress("EnumValuesSoftDeprecate")
-                    val optionEnum = requireNotNull(CompileOption.values().singleOrNull { it.option == option }) {
+                    val optionEnum = requireNotNull(CompileOption.entries.singleOrNull { it.option == option }) {
                         "invalid option name"
                     }
                     optionEnum to isOn
