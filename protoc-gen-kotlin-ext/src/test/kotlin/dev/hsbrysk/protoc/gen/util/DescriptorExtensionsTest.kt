@@ -4,8 +4,12 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import com.google.protobuf.ByteString
 import com.google.protobuf.DescriptorProtos.DescriptorProto
+import com.google.protobuf.DescriptorProtos.EnumDescriptorProto
+import com.google.protobuf.DescriptorProtos.EnumValueDescriptorProto
+import com.google.protobuf.DescriptorProtos.FieldDescriptorProto
 import com.google.protobuf.DescriptorProtos.FileDescriptorProto
 import com.google.protobuf.DescriptorProtos.FileOptions
+import com.google.protobuf.DescriptorProtos.ServiceDescriptorProto
 import com.google.protobuf.Descriptors.Descriptor
 import com.google.protobuf.Descriptors.EnumDescriptor
 import com.google.protobuf.Descriptors.FieldDescriptor
@@ -100,6 +104,80 @@ class DescriptorExtensionsTest {
     }
 
     @Test
+    fun `Descriptor javaPackage outerClass derived from proto filename`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            FileDescriptorProto.newBuilder().setName("hoge_bar.proto").setPackage("com.example")
+                .addMessageType(DescriptorProto.newBuilder().setName("Fuga").build())
+                .setOptions(FileOptions.newBuilder().setJavaMultipleFiles(false).build()).build(),
+            arrayOf(),
+        )
+
+        assertThat(fileDescriptor.messageTypes.first().javaPackage).isEqualTo("com.example.HogeBar")
+    }
+
+    @Test
+    fun `Descriptor javaPackage same outerClass as enum`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            FileDescriptorProto.newBuilder().setName("hoge.proto").setPackage("com.example")
+                .addEnumType(
+                    EnumDescriptorProto.newBuilder().setName("Hoge")
+                        .addValue(EnumValueDescriptorProto.newBuilder().setName("HOGE_UNSPECIFIED").setNumber(0))
+                        .build(),
+                )
+                .addMessageType(DescriptorProto.newBuilder().setName("Fuga").build())
+                .setOptions(FileOptions.newBuilder().setJavaMultipleFiles(false).build()).build(),
+            arrayOf(),
+        )
+
+        assertThat(fileDescriptor.messageTypes.first().javaPackage).isEqualTo("com.example.HogeOuterClass")
+    }
+
+    @Test
+    fun `Descriptor javaPackage same outerClass as service`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            FileDescriptorProto.newBuilder().setName("hoge.proto").setPackage("com.example")
+                .addService(ServiceDescriptorProto.newBuilder().setName("Hoge").build())
+                .addMessageType(DescriptorProto.newBuilder().setName("Fuga").build())
+                .setOptions(FileOptions.newBuilder().setJavaMultipleFiles(false).build()).build(),
+            arrayOf(),
+        )
+
+        assertThat(fileDescriptor.messageTypes.first().javaPackage).isEqualTo("com.example.HogeOuterClass")
+    }
+
+    @Test
+    fun `EnumDescriptor javaPackage`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            FileDescriptorProto.newBuilder().setName("sample.proto").setPackage("com.example")
+                .addEnumType(
+                    EnumDescriptorProto.newBuilder().setName("Hoge")
+                        .addValue(EnumValueDescriptorProto.newBuilder().setName("HOGE_UNSPECIFIED").setNumber(0))
+                        .build(),
+                )
+                .setOptions(FileOptions.newBuilder().setJavaMultipleFiles(false).build()).build(),
+            arrayOf(),
+        )
+
+        assertThat(fileDescriptor.enumTypes.first().javaPackage).isEqualTo("com.example.Sample")
+    }
+
+    @Test
+    fun `EnumDescriptor javaPackage multiple files`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            FileDescriptorProto.newBuilder().setName("sample.proto").setPackage("com.example")
+                .addEnumType(
+                    EnumDescriptorProto.newBuilder().setName("Hoge")
+                        .addValue(EnumValueDescriptorProto.newBuilder().setName("HOGE_UNSPECIFIED").setNumber(0))
+                        .build(),
+                )
+                .setOptions(FileOptions.newBuilder().setJavaMultipleFiles(true).build()).build(),
+            arrayOf(),
+        )
+
+        assertThat(fileDescriptor.enumTypes.first().javaPackage).isEqualTo("com.example")
+    }
+
+    @Test
     fun `Descriptor javaPackage recursively`() {
         val fileDescriptor = FileDescriptor.buildFrom(
             FileDescriptorProto.newBuilder().setPackage("com.example")
@@ -125,11 +203,16 @@ class DescriptorExtensionsTest {
 
     @Test
     fun `FieldDescriptor javaName`() {
+        val noOtherFields: Descriptor = mockk {
+            every { fields } returns emptyList()
+        }
+
         assertThat(
             mockk<FieldDescriptor> {
                 every { isMapField } returns false
                 every { isRepeated } returns false
                 every { name } returns "hoge_bar"
+                every { containingType } returns noOtherFields
             }.javaName,
         ).isEqualTo("hogeBar")
 
@@ -139,6 +222,7 @@ class DescriptorExtensionsTest {
                 every { isMapField } returns false
                 every { isRepeated } returns true
                 every { name } returns "hoge_bar"
+                every { containingType } returns noOtherFields
             }.javaName,
         ).isEqualTo("hogeBarList")
 
@@ -146,9 +230,118 @@ class DescriptorExtensionsTest {
         assertThat(
             mockk<FieldDescriptor> {
                 every { isMapField } returns true
+                every { isRepeated } returns true
                 every { name } returns "hoge_bar"
+                every { containingType } returns noOtherFields
             }.javaName,
         ).isEqualTo("hogeBarMap")
+    }
+
+    @Test
+    fun `FieldDescriptor javaName conflicting accessor names`() {
+        // `string foo_list = 1;` and `repeated string foo = 2;` both generate `getFooList()`,
+        // so protoc appends the field number to both.
+        val listConflict = buildMessage(
+            stringField("foo_list", 1),
+            stringField("foo", 2, repeated = true),
+        )
+        assertThat(listConflict.fields[0].javaName).isEqualTo("fooList1")
+        assertThat(listConflict.fields[1].javaName).isEqualTo("foo2List")
+
+        val countConflict = buildMessage(
+            stringField("bar_count", 1),
+            stringField("bar", 2, repeated = true),
+        )
+        assertThat(countConflict.fields[0].javaName).isEqualTo("barCount1")
+        assertThat(countConflict.fields[1].javaName).isEqualTo("bar2List")
+
+        // Fields whose capitalized names are identical also conflict.
+        // (Only possible in proto2; proto3 rejects it as a JSON name conflict.)
+        val sameName = buildProto2Message(
+            stringField("foo_bar", 1),
+            stringField("fooBar", 2),
+        )
+        assertThat(sameName.fields[0].javaName).isEqualTo("fooBar1")
+        assertThat(sameName.fields[1].javaName).isEqualTo("fooBar2")
+
+        // Both singular: no conflict, no field number.
+        val noConflict = buildMessage(
+            stringField("baz_list", 1),
+            stringField("baz", 2),
+        )
+        assertThat(noConflict.fields[0].javaName).isEqualTo("bazList")
+        assertThat(noConflict.fields[1].javaName).isEqualTo("baz")
+
+        // Both repeated: repeated `foo_list` generates `getFooListList()` while repeated `foo`
+        // generates `getFooList()`, so the actual accessors don't conflict and no field number
+        // is appended.
+        val bothRepeated = buildMessage(
+            stringField("foo_list", 1, repeated = true),
+            stringField("foo", 2, repeated = true),
+        )
+        assertThat(bothRepeated.fields[0].javaName).isEqualTo("fooListList")
+        assertThat(bothRepeated.fields[1].javaName).isEqualTo("fooList")
+    }
+
+    @Test
+    fun `FieldDescriptor javaName enum value conflict`() {
+        // An open enum field `color` and a `color_value` field both generate `getColorValue()`,
+        // so protoc appends the field number to both.
+        val messageDescriptor = buildEnumValueMessage("proto3")
+
+        assertThat(messageDescriptor.fields[0].javaName).isEqualTo("color1")
+        assertThat(messageDescriptor.fields[1].javaName).isEqualTo("colorValue2")
+    }
+
+    @Test
+    fun `FieldDescriptor javaName closed enum value no conflict`() {
+        // proto2 enums are closed, so protoc doesn't generate `getColorValue()` for the enum
+        // field and `color` / `color_value` keep their names without field numbers.
+        val messageDescriptor = buildEnumValueMessage("proto2")
+
+        assertThat(messageDescriptor.fields[0].javaName).isEqualTo("color")
+        assertThat(messageDescriptor.fields[1].javaName).isEqualTo("colorValue")
+    }
+
+    // A message with an enum field `color` and a string field `color_value`.
+    private fun buildEnumValueMessage(syntax: String): Descriptor = FileDescriptor.buildFrom(
+        FileDescriptorProto.newBuilder().setName("conflict.proto").setSyntax(syntax)
+            .addEnumType(
+                EnumDescriptorProto.newBuilder().setName("Color")
+                    .addValue(EnumValueDescriptorProto.newBuilder().setName("COLOR_UNSPECIFIED").setNumber(0))
+                    .build(),
+            )
+            .addMessageType(
+                DescriptorProto.newBuilder().setName("Conflict")
+                    .addField(
+                        FieldDescriptorProto.newBuilder()
+                            .setName("color")
+                            .setNumber(1)
+                            .setType(FieldDescriptorProto.Type.TYPE_ENUM)
+                            .setTypeName(".Color")
+                            .setLabel(FieldDescriptorProto.Label.LABEL_OPTIONAL),
+                    )
+                    .addField(stringField("color_value", 2)),
+            )
+            .build(),
+        arrayOf(),
+    ).messageTypes.first()
+
+    @Test
+    fun `FieldDescriptor javaName forbidden names`() {
+        // protoc appends "_" to fields whose PascalCase name collides with methods of
+        // the generated message's base classes.
+        val messageDescriptor = buildMessage(
+            stringField("class", 1),
+            stringField("serialized_size", 2),
+            stringField("unknown_fields", 3, repeated = true),
+        )
+
+        assertThat(messageDescriptor.fields[0].javaName).isEqualTo("class_")
+        assertThat(messageDescriptor.fields[1].javaName).isEqualTo("serializedSize_")
+        assertThat(messageDescriptor.fields[2].javaName).isEqualTo("unknownFields_List")
+        assertThat(messageDescriptor.fields[0].javaPascalName).isEqualTo("Class_")
+        assertThat(messageDescriptor.fields[2].javaPascalName).isEqualTo("UnknownFields_")
     }
 
     @TestFactory
@@ -256,6 +449,39 @@ class DescriptorExtensionsTest {
             }.typeName,
         ).isEqualTo(LIST.parameterizedBy(String::class.asTypeName()))
     }
+
+    private fun buildMessage(vararg fields: FieldDescriptorProto): Descriptor = buildMessage("proto3", *fields)
+
+    // proto2 is only needed for conflict cases that proto3 rejects at the protoc level
+    // (e.g. identical capitalized names).
+    private fun buildProto2Message(vararg fields: FieldDescriptorProto): Descriptor = buildMessage("proto2", *fields)
+
+    private fun buildMessage(
+        syntax: String,
+        vararg fields: FieldDescriptorProto,
+    ): Descriptor = FileDescriptor.buildFrom(
+        FileDescriptorProto.newBuilder().setName("conflict.proto").setSyntax(syntax)
+            .addMessageType(DescriptorProto.newBuilder().setName("Conflict").addAllField(fields.toList()))
+            .build(),
+        arrayOf(),
+    ).messageTypes.first()
+
+    private fun stringField(
+        name: String,
+        number: Int,
+        repeated: Boolean = false,
+    ): FieldDescriptorProto = FieldDescriptorProto.newBuilder()
+        .setName(name)
+        .setNumber(number)
+        .setType(FieldDescriptorProto.Type.TYPE_STRING)
+        .setLabel(
+            if (repeated) {
+                FieldDescriptorProto.Label.LABEL_REPEATED
+            } else {
+                FieldDescriptorProto.Label.LABEL_OPTIONAL
+            },
+        )
+        .build()
 
     @Test
     fun `FieldDescriptor typeName hasPresence`() {
