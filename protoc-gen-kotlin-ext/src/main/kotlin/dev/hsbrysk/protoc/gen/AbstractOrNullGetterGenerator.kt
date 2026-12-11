@@ -7,6 +7,7 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.PropertySpec
+import dev.hsbrysk.protoc.gen.util.deprecatedAnnotation
 import dev.hsbrysk.protoc.gen.util.javaName
 import dev.hsbrysk.protoc.gen.util.javaPackage
 import dev.hsbrysk.protoc.gen.util.javaPascalName
@@ -50,11 +51,15 @@ abstract class AbstractOrNullGetterGenerator : Generator {
         fieldDescriptor: FieldDescriptor,
     ): PropertySpec = PropertySpec.builder(fieldDescriptor.javaName + "OrNull", fieldDescriptor.typeName).apply {
         receiver(ClassName(messageDescriptor.javaPackage, messageDescriptor.name + "OrBuilder"))
+        if (fieldDescriptor.options.deprecated) {
+            addAnnotation(deprecatedAnnotation("Field ${fieldDescriptor.name} is deprecated"))
+        }
         getter(
             FunSpec.getterBuilder()
+                // Call the Java getter directly instead of the Kotlin synthetic property,
+                // because Kotlin derives property names differently (e.g. `getURLConfig()` -> `urlConfig`).
                 .addStatement(
-                    "return if (${fieldDescriptor.hasMethodName}()) %N else null",
-                    fieldDescriptor.javaName,
+                    "return if (${fieldDescriptor.hasMethodName}()) ${fieldDescriptor.getMethodName}() else null",
                 )
                 .build(),
         )
@@ -62,4 +67,7 @@ abstract class AbstractOrNullGetterGenerator : Generator {
 
     private val FieldDescriptor.hasMethodName: String
         get() = "has$javaPascalName"
+
+    private val FieldDescriptor.getMethodName: String
+        get() = "get$javaPascalName"
 }

@@ -18,11 +18,18 @@ enum class CompileOption(private val option: String) {
      * Not needed when using protobuf-kotlin.
      */
     MESSAGE_OR_NULL_GETTER("messageOrNullGetter"),
+
+    /**
+     * Whether to generate code for proto2 files (default: on)
+     * proto2 files were skipped before v1.3.0. Disable it to restore that behavior,
+     * e.g. when generated code for proto2 files conflicts with the one for proto3 files.
+     */
+    PROTO2("proto2"),
     ;
 
     companion object {
         fun parseOptions(request: CodeGeneratorRequest): Set<CompileOption> {
-            val result = mutableSetOf(FACTORY, OR_NULL_GETTER)
+            val result = mutableSetOf(FACTORY, OR_NULL_GETTER, PROTO2)
 
             // `request.parameter` will be a comma-separated list like "name1+,name2-".
             // The suffix `+`/`-` toggles enabled/disabled.
@@ -54,8 +61,12 @@ enum class CompileOption(private val option: String) {
     }
 }
 
-fun CompileOption.generator(): Generator = when (this) {
+/**
+ * The generator for the option, or `null` if the option doesn't correspond to a generator.
+ */
+fun CompileOption.generator(): Generator? = when (this) {
     CompileOption.FACTORY -> FactoryGenerator()
     CompileOption.OR_NULL_GETTER -> OrNullGetterGenerator()
     CompileOption.MESSAGE_OR_NULL_GETTER -> MessageOrNullGetterGenerator()
+    CompileOption.PROTO2 -> null
 }

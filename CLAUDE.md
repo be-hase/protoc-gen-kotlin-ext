@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNull` extension properties for optional fields and data-class-like factory functions. It does not generate its own message classes — it only generates additional code on top of the classes produced by the official protobuf-java. Only proto3 and editions (2023 / 2024 / 2026) are targeted; proto2 files are skipped.
+A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNull` extension properties for optional fields and data-class-like factory functions. It does not generate its own message classes — it only generates additional code on top of the classes produced by the official protobuf-java. proto2, proto3 and editions (2023 / 2024 / 2026) are targeted (proto2 can be disabled with the `proto2-` option).
 
 ## Common Commands
 
@@ -43,7 +43,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNu
 
 Following the protoc plugin protocol, it reads a `CodeGeneratorRequest` from stdin and writes a `CodeGeneratorResponse` to stdout. The entry point is `GeneratorRunner`:
 
-1. `CompileOption.parseOptions` parses the compile options (`factory` / `orNullGetter` / `messageOrNullGetter`, toggled on/off with a `+`/`-` suffix) and determines the list of enabled `Generator`s.
+1. `CompileOption.parseOptions` parses the compile options (`factory` / `orNullGetter` / `messageOrNullGetter` / `proto2`, toggled on/off with a `+`/`-` suffix) and determines the list of enabled `Generator`s and whether proto2 files are processed.
 2. For each proto file, a KotlinPoet `FileSpec.Builder` is created (the output file name is `<PascalCaseProtoFileName>KtExtensions.kt`), and each `Generator.apply` adds extension code to it.
 
 There are three `Generator` implementations:

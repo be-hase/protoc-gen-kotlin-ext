@@ -7,6 +7,7 @@ import com.google.protobuf.JavaFeaturesProto
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorRequest
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse.Feature
+import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.FileSpec
 import dev.hsbrysk.protoc.gen.util.javaPackage
 import dev.hsbrysk.protoc.gen.util.pascalCase
@@ -60,22 +61,32 @@ object GeneratorRunner {
      */
     private fun generateFileSpecs(request: CodeGeneratorRequest): List<FileSpec> {
         val compileOptions = CompileOption.parseOptions(request)
-        val generators = compileOptions.map { it.generator() }
+        val generators = compileOptions.mapNotNull { it.generator() }
 
         val fileDescriptorMap = buildFileDescriptorMap(request)
 
         return request.fileToGenerateList
             .map { fileDescriptorMap.getValue(it) }
-            .filter { it.toProto().syntax in setOf("proto3", "editions") } // Only target proto3 and editions.
+            .filter { CompileOption.PROTO2 in compileOptions || !it.isProto2 }
             .map { fileDescriptor ->
                 val fileSpecBuilder = FileSpec.builder(
                     fileDescriptor.javaPackage,
                     fileDescriptor.protoFileName.pascalCase() + "KtExtensions",
                 )
+                // The generated code calls deprecated Java APIs for deprecated fields / messages.
+                // Suppress the warnings only in the generated file (declarations themselves are marked
+                // `@Deprecated`, so callers still get warnings).
+                fileSpecBuilder.addAnnotation(
+                    AnnotationSpec.builder(Suppress::class).addMember("%S", "DEPRECATION").build(),
+                )
                 generators.forEach { it.apply(fileSpecBuilder, fileDescriptor) }
                 fileSpecBuilder.build()
             }
     }
+
+    // `syntax` is empty for proto2 files without a `syntax` statement.
+    private val FileDescriptor.isProto2: Boolean
+        get() = toProto().syntax !in setOf("proto3", "editions")
 
     /**
      * key: proto file, value FileDescriptor

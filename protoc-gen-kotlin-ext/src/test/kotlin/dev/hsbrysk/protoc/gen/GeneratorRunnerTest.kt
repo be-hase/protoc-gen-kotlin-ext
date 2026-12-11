@@ -25,14 +25,25 @@ class GeneratorRunnerTest {
         // supportedFeatures is a bitmask, so check the bit instead of comparing exactly.
         val proto3Optional = Feature.FEATURE_PROTO3_OPTIONAL_VALUE.toLong()
         assertThat(response.supportedFeatures and proto3Optional).isEqualTo(proto3Optional)
-        // The proto2 file is skipped, so only the proto3 file is generated.
-        assertThat(response.fileList.map { it.name }).isEqualTo(listOf("com/example/PersonKtExtensions.kt"))
+        // Both proto3 and proto2 files are generated.
+        assertThat(response.fileList.map { it.name }).isEqualTo(
+            listOf("com/example/PersonKtExtensions.kt", "com/example/legacy/LegacyKtExtensions.kt"),
+        )
+        assertThat(response.getFile(1).content).contains("public fun LegacyMessage(name: String?)")
 
         val content = response.getFile(0).content
         assertThat(content).contains(PERSON_FACTORY_SIGNATURE)
         assertThat(content).contains("nicknameOrNull")
         // messageOrNullGetter is off by default.
         assertThat(content).doesNotContain("addressOrNull")
+    }
+
+    @Test
+    fun `main proto2 disabled`() {
+        val response = runMain(request("proto2-"))
+
+        // The proto2 file is skipped, so only the proto3 file is generated (the behavior before v1.3.0).
+        assertThat(response.fileList.map { it.name }).isEqualTo(listOf("com/example/PersonKtExtensions.kt"))
     }
 
     @Test
