@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+
+// The factories of the nested types of `ExtensionsConflict` are declared in `object ExtensionsConflictExtensions`,
+// which conflicts with the Java class of the message below, so the object is named `ExtensionsConflictExtensions_`.
+message ExtensionsConflict {
+  optional string value = 1;
+
+  message Nested {
+    optional string value = 1;
+  }
+}
+
+message ExtensionsConflictExtensions {
+  optional string value = 1;
+}
