@@ -9,6 +9,7 @@ import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse.Feature
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.FileSpec
+import dev.hsbrysk.protoc.gen.util.javaClassFiles
 import dev.hsbrysk.protoc.gen.util.javaPackage
 import dev.hsbrysk.protoc.gen.util.javaTopLevelClassNames
 import dev.hsbrysk.protoc.gen.util.pascalCase
@@ -64,11 +65,11 @@ object GeneratorRunner {
         val compileOptions = CompileOption.parseOptions(request)
         val fileDescriptorMap = buildFileDescriptorMap(request)
 
-        val reservedClassNames = fileDescriptorMap.values.flatMap { it.javaTopLevelClassNames }.toSet()
+        val filesToGenerate = request.fileToGenerateList.map { fileDescriptorMap.getValue(it) }
+        val reservedClassNames = javaClassFiles(filesToGenerate).flatMap { it.javaTopLevelClassNames }.toSet()
         val generators = compileOptions.mapNotNull { it.generator(reservedClassNames) }
 
-        return request.fileToGenerateList
-            .map { fileDescriptorMap.getValue(it) }
+        return filesToGenerate
             .filter { CompileOption.PROTO2 in compileOptions || !it.isProto2 }
             .map { fileDescriptor ->
                 val fileSpecBuilder = FileSpec.builder(
