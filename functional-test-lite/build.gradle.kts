@@ -50,14 +50,11 @@ protobuf {
         all().forEach { task ->
             task.dependsOn(":protoc-gen-kotlin-ext:installDist")
 
+            // Same as the example in README.
             task.builtins {
-                named("java") {
-                    option("lite")
-                }
+                maybeCreate("java").option("lite")
                 if (withProtocGenKotlin) {
-                    id("kotlin") {
-                        option("lite")
-                    }
+                    maybeCreate("kotlin").option("lite")
                 }
             }
             task.plugins {
