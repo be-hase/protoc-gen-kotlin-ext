@@ -4,17 +4,24 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import com.google.protobuf.ByteString
 import com.google.protobuf.DescriptorProtos.DescriptorProto
+import com.google.protobuf.DescriptorProtos.Edition
 import com.google.protobuf.DescriptorProtos.EnumDescriptorProto
+import com.google.protobuf.DescriptorProtos.EnumOptions
 import com.google.protobuf.DescriptorProtos.EnumValueDescriptorProto
+import com.google.protobuf.DescriptorProtos.FeatureSet
 import com.google.protobuf.DescriptorProtos.FieldDescriptorProto
 import com.google.protobuf.DescriptorProtos.FileDescriptorProto
 import com.google.protobuf.DescriptorProtos.FileOptions
+import com.google.protobuf.DescriptorProtos.MessageOptions
 import com.google.protobuf.DescriptorProtos.ServiceDescriptorProto
 import com.google.protobuf.Descriptors.Descriptor
 import com.google.protobuf.Descriptors.EnumDescriptor
 import com.google.protobuf.Descriptors.FieldDescriptor
 import com.google.protobuf.Descriptors.FieldDescriptor.JavaType
 import com.google.protobuf.Descriptors.FileDescriptor
+import com.google.protobuf.JavaFeaturesProto
+import com.google.protobuf.JavaFeaturesProto.JavaFeatures
+import com.google.protobuf.JavaFeaturesProto.JavaFeatures.NestInFileClassFeature.NestInFileClass
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.LIST
 import com.squareup.kotlinpoet.MAP
@@ -93,15 +100,128 @@ class DescriptorExtensionsTest {
     @Test
     fun `Descriptor javaPackage same outerClass`() {
         val fileDescriptor = FileDescriptor.buildFrom(
-            FileDescriptorProto.newBuilder().setPackage("com.example")
-                .addMessageType(DescriptorProto.newBuilder().setName("Hoge").build()).setOptions(
-                    FileOptions.newBuilder().setJavaMultipleFiles(false).setJavaOuterClassname("Hoge").build(),
-                ).build(),
+            FileDescriptorProto.newBuilder().setName("hoge.proto").setPackage("com.example")
+                .addMessageType(DescriptorProto.newBuilder().setName("Hoge").build())
+                .setOptions(FileOptions.newBuilder().setJavaMultipleFiles(false).build()).build(),
             arrayOf(),
         )
 
         assertThat(fileDescriptor.messageTypes.first().javaPackage).isEqualTo("com.example.HogeOuterClass")
     }
+
+    @Test
+    fun `Descriptor javaPackage same outerClass as nested type`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            FileDescriptorProto.newBuilder().setName("hoge.proto").setPackage("com.example")
+                .addMessageType(
+                    DescriptorProto.newBuilder().setName("Fuga")
+                        .addNestedType(DescriptorProto.newBuilder().setName("Piyo"))
+                        .addEnumType(
+                            EnumDescriptorProto.newBuilder().setName("Hoge")
+                                .addValue(
+                                    EnumValueDescriptorProto.newBuilder().setName("HOGE_UNSPECIFIED").setNumber(0),
+                                ),
+                        )
+                        .build(),
+                )
+                .setOptions(FileOptions.newBuilder().setJavaMultipleFiles(false).build()).build(),
+            arrayOf(),
+        )
+
+        assertThat(fileDescriptor.messageTypes.first().javaPackage).isEqualTo("com.example.HogeOuterClass")
+    }
+
+    @Test
+    fun `Descriptor javaPackage edition 2023 follows java_multiple_files`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            editionFile(Edition.EDITION_2023)
+                .addMessageType(DescriptorProto.newBuilder().setName("Fuga").build())
+                .build(),
+            arrayOf(),
+        )
+
+        assertThat(fileDescriptor.messageTypes.first().javaPackage).isEqualTo("com.example.HogeBar")
+        assertThat(fileDescriptor.javaOuterClassName).isEqualTo("HogeBar")
+    }
+
+    @Test
+    fun `Descriptor javaPackage edition 2024 default is not nested`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            editionFile(Edition.EDITION_2024)
+                .addMessageType(
+                    DescriptorProto.newBuilder().setName("Fuga")
+                        .addNestedType(DescriptorProto.newBuilder().setName("Piyo"))
+                        .build(),
+                )
+                .addEnumType(
+                    EnumDescriptorProto.newBuilder().setName("Moge")
+                        .addValue(EnumValueDescriptorProto.newBuilder().setName("MOGE_UNSPECIFIED").setNumber(0)),
+                )
+                .build(),
+            arrayOf(),
+        )
+
+        val fuga = fileDescriptor.messageTypes.first()
+        assertThat(fuga.javaPackage).isEqualTo("com.example")
+        assertThat(fuga.nestedTypes.first().javaPackage).isEqualTo("com.example.Fuga")
+        assertThat(fileDescriptor.enumTypes.first().javaPackage).isEqualTo("com.example")
+        assertThat(fileDescriptor.javaOuterClassName).isEqualTo("HogeBarProto")
+    }
+
+    @Test
+    fun `Descriptor javaPackage edition 2024 nest_in_file_class YES`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            editionFile(Edition.EDITION_2024)
+                .addMessageType(
+                    DescriptorProto.newBuilder().setName("Fuga")
+                        .setOptions(MessageOptions.newBuilder().setFeatures(nestInFileClass(NestInFileClass.YES)))
+                        .addNestedType(DescriptorProto.newBuilder().setName("Piyo"))
+                        .build(),
+                )
+                .addEnumType(
+                    EnumDescriptorProto.newBuilder().setName("Moge")
+                        .setOptions(EnumOptions.newBuilder().setFeatures(nestInFileClass(NestInFileClass.YES)))
+                        .addValue(EnumValueDescriptorProto.newBuilder().setName("MOGE_UNSPECIFIED").setNumber(0)),
+                )
+                .build(),
+            arrayOf(),
+        )
+
+        val fuga = fileDescriptor.messageTypes.first()
+        assertThat(fuga.javaPackage).isEqualTo("com.example.HogeBarProto")
+        assertThat(fuga.nestedTypes.first().javaPackage).isEqualTo("com.example.HogeBarProto.Fuga")
+        assertThat(fileDescriptor.enumTypes.first().javaPackage).isEqualTo("com.example.HogeBarProto")
+    }
+
+    @Test
+    fun `Descriptor javaPackage edition 2024 nest_in_file_class YES with java_outer_classname`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            editionFile(Edition.EDITION_2024)
+                .setOptions(FileOptions.newBuilder().setJavaOuterClassname("Custom"))
+                .addMessageType(
+                    DescriptorProto.newBuilder().setName("Fuga")
+                        .setOptions(MessageOptions.newBuilder().setFeatures(nestInFileClass(NestInFileClass.YES)))
+                        .build(),
+                )
+                .build(),
+            arrayOf(),
+        )
+
+        assertThat(fileDescriptor.messageTypes.first().javaPackage).isEqualTo("com.example.Custom")
+    }
+
+    private fun editionFile(edition: Edition): FileDescriptorProto.Builder = FileDescriptorProto.newBuilder()
+        .setName("hoge_bar.proto")
+        .setPackage("com.example")
+        .setSyntax("editions")
+        .setEdition(edition)
+
+    private fun nestInFileClass(value: NestInFileClass): FeatureSet = FeatureSet.newBuilder()
+        .setExtension(
+            JavaFeaturesProto.java_,
+            JavaFeatures.newBuilder().setNestInFileClass(value).build(),
+        )
+        .build()
 
     @Test
     fun `Descriptor javaPackage outerClass derived from proto filename`() {
@@ -185,6 +305,7 @@ class DescriptorExtensionsTest {
             arrayOf(),
         )
         val descriptor1: Descriptor = mockk {
+            every { file } returns fileDescriptor
             every { name } returns "Descriptor1"
             every { containingType } returns null
         }

@@ -2,6 +2,8 @@ package dev.hsbrysk.protoc.gen
 
 import com.google.protobuf.DescriptorProtos.Edition
 import com.google.protobuf.Descriptors.FileDescriptor
+import com.google.protobuf.ExtensionRegistry
+import com.google.protobuf.JavaFeaturesProto
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorRequest
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse
 import com.google.protobuf.compiler.PluginProtos.CodeGeneratorResponse.Feature
@@ -43,7 +45,14 @@ object GeneratorRunner {
      * ref: https://github.com/protocolbuffers/protobuf/blob/8f831e973a93a1c204abd27b545622ae1d82cae0/src/google/protobuf/compiler/plugin.proto
      */
     private fun parseGeneratorRequest(): CodeGeneratorRequest = System.`in`.buffered().use {
-        CodeGeneratorRequest.parseFrom(it)
+        CodeGeneratorRequest.parseFrom(it, extensionRegistry)
+    }
+
+    /**
+     * Register `pb.java` features so that `features.(pb.java).*` options can be read from descriptors.
+     */
+    private val extensionRegistry: ExtensionRegistry = ExtensionRegistry.newInstance().apply {
+        JavaFeaturesProto.registerAllExtensions(this)
     }
 
     /**

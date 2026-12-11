@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNull` extension properties for optional fields and data-class-like factory functions. It does not generate its own message classes — it only generates additional code on top of the classes produced by the official protobuf-java. Only proto3 is targeted.
+A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNull` extension properties for optional fields and data-class-like factory functions. It does not generate its own message classes — it only generates additional code on top of the classes produced by the official protobuf-java. Only proto3 and editions (2023 / 2024) are targeted; proto2 files are skipped.
 
 ## Common Commands
 
@@ -52,7 +52,7 @@ There are three `Generator` implementations:
 - `OrNullGetterGenerator` — Generates `*OrNull` extension properties for optional scalar fields (default: on)
 - `MessageOrNullGetterGenerator` — Generates `*OrNull` for message-type fields (default: off, because protoc-gen-kotlin already generates the equivalent when protobuf-kotlin is used)
 
-The latter two share `AbstractOrNullGetterGenerator`. The extension functions under `util/` resolve Java package names, class names, and nesting structure from descriptors; edge cases such as outer class name collisions and Kotlin keyword escaping are handled there (the corresponding tests are `outer_class_same_*.proto` and `keyword.proto` in functional-test).
+The latter two share `AbstractOrNullGetterGenerator`. The extension functions under `util/` resolve Java package names, class names, and nesting structure from descriptors; edge cases such as outer class name collisions, edition 2024 `nest_in_file_class`, and Kotlin keyword escaping are handled there (the corresponding tests are `outer_class_same_*.proto` and `keyword.proto` in functional-test, and the editions protos in `functional-test/src/editions/proto/`).
 
 ### Release
 
