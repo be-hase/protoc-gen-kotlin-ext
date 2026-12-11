@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package example.same_name_a;
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+option java_outer_classname = "SameNameA";
+
+// `same_name_a/same_name.proto` and `same_name_b/same_name.proto` would both generate `SameNameKtExtensions.kt`
+// in the same package, so the file class names are used instead: `SameNameAKtExtensions.kt`.
+message SameNameAMessage {
+  optional string value = 1;
+}
