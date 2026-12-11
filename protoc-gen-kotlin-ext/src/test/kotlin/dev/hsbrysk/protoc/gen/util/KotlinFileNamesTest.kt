@@ -49,6 +49,20 @@ class KotlinFileNamesTest {
         )
     }
 
+    @Test
+    fun `names are compared ignoring case`() {
+        val fooA = file("a/foo.proto", "com.example", outerClassName = "baz")
+        val fooB = file("b/foo.proto", "com.example", outerClassName = "FooB")
+        // `bazKtExtensions` and `BazKtExtensions` both declare the JVM class `BazKtExtensionsKt`.
+        val baz = file("baz.proto", "com.example", outerClassName = "Qux")
+
+        assertThat(kotlinFileNames(listOf(fooA, fooB, baz)).values.toList()).containsExactly(
+            "bazKtExtensions2",
+            "FooBKtExtensions",
+            "BazKtExtensions",
+        )
+    }
+
     private fun file(
         name: String,
         javaPackage: String,

@@ -9,9 +9,17 @@ import com.google.protobuf.Descriptors.FileDescriptor
  * - If multiple files have the same default name in the same Java package (e.g. `a/foo.proto` and `b/foo.proto`
  *   with different `java_outer_classname`), the name is derived from the Java file class name instead
  *   (e.g. `FooAKtExtensions`), which is unique in the Java package. A number is appended if it still conflicts.
+ *
+ * Names are compared ignoring case, because Kotlin capitalizes the first letter of the JVM class name of a file
+ * (`bazKtExtensions.kt` -> `BazKtExtensionsKt`), and file systems may be case-insensitive.
  */
 internal fun kotlinFileNames(files: List<FileDescriptor>): Map<FileDescriptor, String> {
-    val conflicting = files.groupBy { it.javaPackage to it.kotlinFileName }
+    fun key(
+        file: FileDescriptor,
+        name: String,
+    ) = file.javaPackage to name.lowercase()
+
+    val conflicting = files.groupBy { key(it, it.kotlinFileName) }
         .values
         .filter { it.size > 1 }
         .flatten()
@@ -19,7 +27,7 @@ internal fun kotlinFileNames(files: List<FileDescriptor>): Map<FileDescriptor, S
 
     // Files without conflicts keep the default names.
     val usedNames = files.filterNot { it in conflicting }
-        .map { it.javaPackage to it.kotlinFileName }
+        .map { key(it, it.kotlinFileName) }
         .toMutableSet()
 
     return files.associateWith { file ->
@@ -29,8 +37,8 @@ internal fun kotlinFileNames(files: List<FileDescriptor>): Map<FileDescriptor, S
             val base = file.javaOuterClassName + "KtExtensions"
             val name = generateSequence(1) { it + 1 }
                 .map { if (it == 1) base else "$base$it" }
-                .first { (file.javaPackage to it) !in usedNames }
-            usedNames.add(file.javaPackage to name)
+                .first { key(file, it) !in usedNames }
+            usedNames.add(key(file, name))
             name
         }
     }
