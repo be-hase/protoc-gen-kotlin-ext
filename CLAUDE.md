@@ -21,8 +21,11 @@ A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNu
 # Functional tests (actually run protoc code generation and verify)
 ./gradlew :functional-test:test
 
+# Functional tests with protobuf-javalite (same protos and tests as functional-test)
+./gradlew :functional-test-lite:test
+
 # Functional tests with protobuf-kotlin enabled (also run in CI)
-./gradlew :functional-test:clean :functional-test:test -PwithProtocGenKotlin
+./gradlew :functional-test:clean :functional-test:test :functional-test-lite:clean :functional-test-lite:test -PwithProtocGenKotlin
 
 # Fix lint issues
 ./gradlew ktlintFormat
@@ -37,6 +40,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNu
 
 - `protoc-gen-kotlin-ext/` — The plugin itself. Distributed as a fat jar with `GeneratorRunner.main` as the Main-Class.
 - `functional-test/` — Runs actual code generation on the protos in `src/main/proto/` using the locally built plugin (the output of `:protoc-gen-kotlin-ext:installDist`) and tests the behavior of the generated code. Also verifies coexistence with the grpc-java / grpc-kotlin plugins.
+- `functional-test-lite/` — Runs the same protos and tests as `functional-test` with protobuf-javalite (`--java_out=lite`). It has no sources of its own; it reads them from `functional-test/src/`.
 - `build-logic/` — Convention plugins (`conventions.kotlin` / `conventions.ktlint` / `conventions.detekt`). Included build.
 
 ### Plugin Processing Flow (protoc-gen-kotlin-ext)

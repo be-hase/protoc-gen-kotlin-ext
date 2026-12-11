@@ -12,7 +12,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin.
 | proto3 | ✓ |
 | editions (edition 2023, 2024, 2026) | ✓ |
 
-Requires `protobuf-java` 4.x or later.
+Requires `protobuf-java` (or `protobuf-javalite`) 4.x or later.
 
 To use editions, your `protoc` must also support the edition you use (tested with `protoc` 4.37.0).
 
@@ -134,6 +134,43 @@ protobuf {
                     outputSubDir = "kotlin"
                     // This option is explained later in the document
                     option("messageOrNullGetter+")
+                }
+            }
+        }
+    }
+}
+```
+
+When used with [protobuf-javalite](https://github.com/protocolbuffers/protobuf/blob/main/java/lite.md) (e.g. on Android),
+generate the Java code (and the Kotlin code of protoc-gen-kotlin, if used) with the `lite` option, and use the lite
+runtime libraries. No option is needed for this plugin.
+
+```kotlin
+dependencies {
+    implementation("com.google.protobuf:protobuf-javalite:<version>")
+    // If you use protoc-gen-kotlin, use protobuf-kotlin-lite instead of protobuf-kotlin
+    // (protobuf-kotlin depends on protobuf-java, which conflicts with protobuf-javalite).
+    implementation("com.google.protobuf:protobuf-kotlin-lite:<version>")
+
+    // Only if your editions .proto files import `google/protobuf/java_features.proto`:
+    // protobuf-javalite doesn't contain it, so add protobuf-java only as an import path for protoc
+    // (`compileProtoPath` in a JVM project), not to the runtime classpath.
+    "compileProtoPath"("com.google.protobuf:protobuf-java:<version>")
+}
+
+protobuf {
+    // ...
+    generateProtoTasks {
+        all().forEach { task ->
+            task.builtins {
+                // The `java` builtin is not registered by default on Android, so use `maybeCreate`.
+                maybeCreate("java").option("lite")
+                // If you use protoc-gen-kotlin
+                maybeCreate("kotlin").option("lite")
+            }
+            task.plugins {
+                id("kotlin-ext") {
+                    outputSubDir = "kotlin"
                 }
             }
         }
