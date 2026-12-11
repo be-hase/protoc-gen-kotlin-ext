@@ -12,7 +12,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin.
 | proto3 | ✓ |
 | editions (edition 2023, 2024, 2026) | ✓ |
 
-Requires `protobuf-java` 4.x or later.
+Requires `protobuf-java` (or `protobuf-javalite`) 4.x or later.
 
 To use editions, your `protoc` must also support the edition you use (tested with `protoc` 4.37.0).
 
@@ -137,6 +137,22 @@ protobuf {
                 }
             }
         }
+    }
+}
+```
+
+When used with [protobuf-javalite](https://github.com/protocolbuffers/protobuf/blob/main/java/lite.md), generate the
+Java code (and the Kotlin code of protoc-gen-kotlin, if used) with the `lite` option. No option is needed for this
+plugin.
+
+```kotlin
+task.builtins {
+    named("java") {
+        option("lite")
+    }
+    // If you use protoc-gen-kotlin
+    id("kotlin") {
+        option("lite")
     }
 }
 ```
