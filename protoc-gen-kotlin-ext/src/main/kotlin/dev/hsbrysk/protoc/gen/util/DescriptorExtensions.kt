@@ -35,7 +35,14 @@ internal val FileDescriptor.javaPackage: String
  * The proto filename without the extension
  */
 internal val FileDescriptor.protoFileName: String
-    get() = name.substringAfterLast('/').removeSuffix(".proto")
+    get() {
+        // Same as `StripProto` in protoc
+        val baseName = name.substringAfterLast('/')
+        return when {
+            baseName.endsWith(".protodevel") -> baseName.removeSuffix(".protodevel")
+            else -> baseName.removeSuffix(".proto")
+        }
+    }
 
 /**
  * Gets the Java package of the class corresponding to the descriptor.

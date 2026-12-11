@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = false;
+
+// The message class is nested in the file class (`ParameterShadowsOuterClass.ParameterShadowNested`).
+message ParameterShadowNested {
+  optional string _parameter_shadow_nested = 1;
+}

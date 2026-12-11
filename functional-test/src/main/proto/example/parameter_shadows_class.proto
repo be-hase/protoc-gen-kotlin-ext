@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package example;
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+
+// `_parameter_shadow` becomes the factory parameter `ParameterShadow`, which has the same name as the message class.
+message ParameterShadow {
+  optional string _parameter_shadow = 1;
+
+  message NestedShadow {
+    optional string _nested_shadow = 1;
+  }
+}

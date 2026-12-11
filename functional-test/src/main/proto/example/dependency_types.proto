@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package example.dependency;
+
+option java_package = "example.protocol.dependency";
+option java_multiple_files = false;
+
+// Types referenced from another file in a different Java package (nested in the file class `DependencyTypes`).
+message DependencyMessage {
+  optional string value = 1;
+
+  message Nested {
+    optional string value = 1;
+  }
+
+  enum NestedEnum {
+    NESTED_ENUM_UNSPECIFIED = 0;
+    NESTED_ENUM_A = 1;
+  }
+}
+
+enum DependencyEnum {
+  DEPENDENCY_ENUM_UNSPECIFIED = 0;
+  DEPENDENCY_ENUM_A = 1;
+}

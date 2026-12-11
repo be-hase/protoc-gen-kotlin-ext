@@ -47,6 +47,22 @@ class GeneratorRunnerTest {
     }
 
     @Test
+    fun `main proto2 disabled without syntax`() {
+        // A proto2 file without a `syntax` statement has an empty `syntax`.
+        val legacyWithoutSyntax = LEGACY_PROTO.toBuilder().clearSyntax().build()
+        val request = CodeGeneratorRequest.newBuilder()
+            .addAllFileToGenerate(listOf("person.proto", "legacy.proto"))
+            .addProtoFile(PERSON_PROTO)
+            .addProtoFile(legacyWithoutSyntax)
+
+        assertThat(runMain(request.setParameter("").build()).fileList.map { it.name }).isEqualTo(
+            listOf("com/example/PersonKtExtensions.kt", "com/example/legacy/LegacyKtExtensions.kt"),
+        )
+        assertThat(runMain(request.setParameter("proto2-").build()).fileList.map { it.name })
+            .isEqualTo(listOf("com/example/PersonKtExtensions.kt"))
+    }
+
+    @Test
     fun `main factory disabled`() {
         val response = runMain(request("factory-"))
 

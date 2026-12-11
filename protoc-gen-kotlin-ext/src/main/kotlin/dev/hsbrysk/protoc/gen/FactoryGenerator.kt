@@ -77,7 +77,14 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
             returns(className)
 
             // To avoid variable name collisions, a `_` prefix is intentionally added.
-            beginControlFlow("val _builder = %T.newBuilder().apply", className)
+            val parameterNames = messageDescriptor.fields.map { it.javaName }.toSet()
+            if (className.simpleName in parameterNames || className.simpleNames.first() in parameterNames) {
+                // A parameter shadows the message class (e.g. `optional string _m = 1;` in `message M`
+                // generates `fun M(M: String?)`), so refer to the class by its fully qualified name.
+                beginControlFlow("val _builder = %L.newBuilder().apply", className.fullyQualifiedReference)
+            } else {
+                beginControlFlow("val _builder = %T.newBuilder().apply", className)
+            }
             messageDescriptor.fields.forEach { fieldDescriptor ->
                 if (fieldDescriptor.parameterTypeName.isNullable) {
                     addStatement("%N?.let·{ ${fieldDescriptor.builderMethodName}(it) }", fieldDescriptor.javaName)
@@ -94,6 +101,10 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
     // if they are not set, so the parameter is non-nullable.
     private val FieldDescriptor.parameterTypeName: TypeName
         get() = if (isRequired) typeName.copy(nullable = false) else typeName
+
+    // e.g. `` `com`.`example`.`Outer`.`M` `` (backticks so that any segment can be a Kotlin keyword)
+    private val ClassName.fullyQualifiedReference: String
+        get() = (packageName.split('.').filter { it.isNotEmpty() } + simpleNames).joinToString(".") { "`$it`" }
 
     // The number of JVM local variable slots used by the parameters (`long` / `double` use 2 slots).
     private val FunSpec.parameterSlots: Int
