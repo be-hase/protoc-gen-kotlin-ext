@@ -26,7 +26,7 @@ object GeneratorRunner {
                     Feature.FEATURE_SUPPORTS_EDITIONS_VALUE.toLong(),
             )
             .setMinimumEdition(Edition.EDITION_PROTO2_VALUE)
-            .setMaximumEdition(Edition.EDITION_2024_VALUE)
+            .setMaximumEdition(Edition.EDITION_2026_VALUE)
             .addAllFile(
                 fileSpecs.map {
                     CodeGeneratorResponse.File.newBuilder()

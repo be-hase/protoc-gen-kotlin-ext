@@ -210,6 +210,31 @@ class DescriptorExtensionsTest {
         assertThat(fileDescriptor.messageTypes.first().javaPackage).isEqualTo("com.example.Custom")
     }
 
+    @Test
+    fun `Descriptor javaPackage edition 2026 is the same as edition 2024`() {
+        val fileDescriptor = FileDescriptor.buildFrom(
+            editionFile(Edition.EDITION_2026)
+                .addMessageType(
+                    DescriptorProto.newBuilder().setName("Fuga")
+                        .addNestedType(DescriptorProto.newBuilder().setName("Piyo"))
+                        .build(),
+                )
+                .addMessageType(
+                    DescriptorProto.newBuilder().setName("Moge")
+                        .setOptions(MessageOptions.newBuilder().setFeatures(nestInFileClass(NestInFileClass.YES)))
+                        .build(),
+                )
+                .build(),
+            arrayOf(),
+        )
+
+        val (fuga, moge) = fileDescriptor.messageTypes
+        assertThat(fuga.javaPackage).isEqualTo("com.example")
+        assertThat(fuga.nestedTypes.first().javaPackage).isEqualTo("com.example.Fuga")
+        assertThat(moge.javaPackage).isEqualTo("com.example.HogeBarProto")
+        assertThat(fileDescriptor.javaOuterClassName).isEqualTo("HogeBarProto")
+    }
+
     private fun editionFile(edition: Edition): FileDescriptorProto.Builder = FileDescriptorProto.newBuilder()
         .setName("hoge_bar.proto")
         .setPackage("com.example")
