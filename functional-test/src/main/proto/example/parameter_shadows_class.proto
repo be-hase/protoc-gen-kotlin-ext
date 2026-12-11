@@ -19,3 +19,13 @@ message ParameterShadowPackage {
   optional string _parameter_shadow_package = 1;
   optional string example = 2;
 }
+
+// A message whose name is the same as the import alias that would be chosen for `ParameterShadowAlias`.
+message _ParameterShadowAlias {
+  optional string value = 1;
+}
+
+message ParameterShadowAlias {
+  optional string _parameter_shadow_alias = 1;
+  _ParameterShadowAlias other = 2;
+}

@@ -21,6 +21,13 @@ class NamingEdgeCaseTest {
 
         val packageShadow: ParameterShadowPackage = ParameterShadowPackage(ParameterShadowPackage = "d", example = "e")
         assertThat(packageShadow.exampleOrNull).isEqualTo("e")
+
+        // The alias avoids the class name `_ParameterShadowAlias`.
+        val aliasShadow: ParameterShadowAlias = ParameterShadowAlias(
+            ParameterShadowAlias = "f",
+            other = _ParameterShadowAlias(value = "g"),
+        )
+        assertThat(aliasShadow.other.value).isEqualTo("g")
     }
 
     @Test

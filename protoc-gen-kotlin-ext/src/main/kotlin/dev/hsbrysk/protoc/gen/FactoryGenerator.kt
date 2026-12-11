@@ -11,6 +11,8 @@ import com.squareup.kotlinpoet.LONG
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import dev.hsbrysk.protoc.gen.util.deprecatedAnnotation
+import dev.hsbrysk.protoc.gen.util.javaClassFiles
+import dev.hsbrysk.protoc.gen.util.javaClassSimpleNames
 import dev.hsbrysk.protoc.gen.util.javaName
 import dev.hsbrysk.protoc.gen.util.javaPackage
 import dev.hsbrysk.protoc.gen.util.javaPascalName
@@ -26,9 +28,10 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
         fileSpecBuilder: FileSpec.Builder,
         fileDescriptor: Descriptors.FileDescriptor,
     ) {
+        val context = FileContext(fileSpecBuilder, fileDescriptor)
         fileDescriptor.messageTypes.forEach { messageDescriptor ->
             applyRecursively(
-                fileSpecBuilder,
+                context,
                 FileSpecBuilder(fileSpecBuilder, fileDescriptor.javaPackage),
                 messageDescriptor,
             )
@@ -37,11 +40,11 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
 
     // Process recursively, including nested types.
     private fun applyRecursively(
-        fileSpecBuilder: FileSpec.Builder,
+        context: FileContext,
         builder: SpecBuilder,
         messageDescriptor: Descriptor,
     ) {
-        val funSpec = buildFactoryFunSpec(fileSpecBuilder, messageDescriptor)
+        val funSpec = buildFactoryFunSpec(context, messageDescriptor)
         if (funSpec.parameterSlots <= builder.maxParameterSlots) {
             builder.addFunction(funSpec)
         } else {
@@ -63,14 +66,14 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
             // (Technically, it would be fine as long as the signatures don't match, but just to be safe)
             val objectSpecBuilder = TypeSpec.objectBuilder(builder.objectName(messageDescriptor.name + "Extensions"))
             nestedTypes.forEach { nestedMessageDescriptor ->
-                applyRecursively(fileSpecBuilder, ObjectSpecBuilder(objectSpecBuilder), nestedMessageDescriptor)
+                applyRecursively(context, ObjectSpecBuilder(objectSpecBuilder), nestedMessageDescriptor)
             }
             builder.addType(objectSpecBuilder.build())
         }
     }
 
     private fun buildFactoryFunSpec(
-        fileSpecBuilder: FileSpec.Builder,
+        context: FileContext,
         messageDescriptor: Descriptor,
     ): FunSpec {
         val className = ClassName(messageDescriptor.javaPackage, messageDescriptor.name)
@@ -90,10 +93,7 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
                 // A parameter can shadow the reference to the message class (e.g. `optional string _m = 1;` in
                 // `message M` generates `fun M(M: String?)`), so refer to the class by an import alias.
                 // Parameter names never start with `_`, so the alias can't be shadowed.
-                val alias = "_" + (className.packageName.split('.') + className.simpleNames)
-                    .filter { it.isNotEmpty() }
-                    .joinToString("_")
-                fileSpecBuilder.addAliasedImport(className, alias)
+                context.fileSpecBuilder.addAliasedImport(className, context.allocateAlias(className))
             }
             beginControlFlow("val _builder = %T.newBuilder().apply", className)
             messageDescriptor.fields.forEach { fieldDescriptor ->
@@ -129,6 +129,29 @@ class FactoryGenerator(private val reservedClassNames: Set<String> = emptySet())
             isRepeated -> "addAll$javaPascalName"
             else -> "set$javaPascalName"
         }
+
+    // State for generating a file.
+    private class FileContext(
+        val fileSpecBuilder: FileSpec.Builder,
+        fileDescriptor: Descriptors.FileDescriptor,
+    ) {
+        // Simple names of the Java classes that can be referenced from the file, and the aliases already used.
+        private val usedNames: MutableSet<String> = javaClassFiles(listOf(fileDescriptor))
+            .flatMap { it.javaClassSimpleNames }
+            .toMutableSet()
+
+        /**
+         * An import alias for the class that starts with `_` and doesn't conflict with any class name or other alias.
+         */
+        fun allocateAlias(className: ClassName): String {
+            val base = "_" + className.simpleName
+            val alias = generateSequence(1) { it + 1 }
+                .map { if (it == 1) base else "$base$it" }
+                .first { it !in usedNames }
+            usedNames.add(alias)
+            return alias
+        }
+    }
 
     // Create an interface to handle `FileSpec.Builder` and `TypeSpec.Builder` transparently in `applyRecursively`.
     private interface SpecBuilder {
