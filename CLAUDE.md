@@ -31,7 +31,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNu
 ./gradlew ktlintFormat
 ```
 
-- The Kotlin code is compiled with a Java 8 toolchain (foojay-resolver auto-downloads the JDK). `allWarningsAsErrors = true`, so warnings fail the build.
+- The Kotlin code is compiled with a Java 17 toolchain (foojay-resolver auto-downloads the JDK). `allWarningsAsErrors = true`, so warnings fail the build.
 - Tests use JUnit 5 + assertk.
 
 ## Architecture
@@ -60,4 +60,4 @@ The latter two share `AbstractOrNullGetterGenerator`. The extension functions un
 
 ### Release
 
-Pushing a `vX.Y.Z` tag triggers `.github/workflows/publish.yml`, which runs `sonatypeCentralUpload` to publish to Maven Central. The version is injected via `-PpublishVersion` / the `PUBLISH_VERSION` environment variable, defaulting to `latest-SNAPSHOT`. The jar is renamed with a `-jdk8` classifier before publishing.
+Pushing a `vX.Y.Z` tag triggers `.github/workflows/publish.yml`, which runs `sonatypeCentralUpload` to publish to Maven Central. The version is injected via `-PpublishVersion` / the `PUBLISH_VERSION` environment variable, defaulting to `latest-SNAPSHOT`. The jar is renamed with a `-jdk17` classifier before publishing (`-jdk8` until v1.x).
