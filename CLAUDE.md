@@ -40,7 +40,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNu
 
 - `protoc-gen-kotlin-ext/` — The plugin itself. Distributed as a fat jar with `GeneratorRunner.main` as the Main-Class.
 - `functional-test/` — Runs actual code generation on the protos in `src/main/proto/` using the locally built plugin (the output of `:protoc-gen-kotlin-ext:installDist`) and tests the behavior of the generated code. Also verifies coexistence with the grpc-java / grpc-kotlin plugins.
-- `functional-test-lite/` — Runs the same protos and tests as `functional-test` with protobuf-javalite (`--java_out=lite`). It has no sources of its own; it reads them from `functional-test/src/`.
+- `functional-test-lite/` — Runs the same protos and tests as `functional-test` with protobuf-javalite (`--java_out=lite`). It has no sources of its own; it reads them from `functional-test/src/`. The generated code is compiled for Java 8 (`jvmTarget = 1.8`, like many Android projects), while the tests run on Java 17.
 - `build-logic/` — Convention plugins (`conventions.kotlin` / `conventions.ktlint` / `conventions.detekt`). Included build.
 
 ### Plugin Processing Flow (protoc-gen-kotlin-ext)
