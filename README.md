@@ -185,6 +185,15 @@ Since the plugin is created using the same mechanism as protoc-gen-grpc-kotlin, 
 - [Maven](https://github.com/grpc/grpc-kotlin/blob/master/compiler/README.md#maven)
 - [Manual protoc Usage](https://github.com/grpc/grpc-kotlin/blob/master/compiler/README.md#manual-protoc-usage)
 
+### Generated files
+
+For each `.proto` file, a Kotlin file named `{FileName}KtExtensions.kt` is generated in the Java package
+(e.g. `foo_bar.proto` → `FooBarKtExtensions.kt`).
+
+If multiple `.proto` files would generate the same file in the same Java package (e.g. `a/foo.proto` and `b/foo.proto`
+with different `java_outer_classname`), the file is named after the Java file class instead:
+`{JavaOuterClassName}KtExtensions.kt`.
+
 ### Importing factory functions
 
 Factory functions are generated as top-level functions in the Java package (e.g. `example.protocol.Person`).

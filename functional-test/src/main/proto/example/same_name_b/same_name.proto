@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package example.same_name_b;
+
+option java_package = "example.protocol";
+option java_multiple_files = true;
+option java_outer_classname = "SameNameB";
+
+// See `same_name_a/same_name.proto`: `SameNameBKtExtensions.kt`.
+message SameNameBMessage {
+  optional string value = 1;
+}

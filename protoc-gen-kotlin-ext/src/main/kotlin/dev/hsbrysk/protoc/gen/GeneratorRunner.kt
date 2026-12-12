@@ -12,7 +12,7 @@ import com.squareup.kotlinpoet.FileSpec
 import dev.hsbrysk.protoc.gen.util.javaClassFiles
 import dev.hsbrysk.protoc.gen.util.javaPackage
 import dev.hsbrysk.protoc.gen.util.javaTopLevelClassNames
-import dev.hsbrysk.protoc.gen.util.kotlinFileName
+import dev.hsbrysk.protoc.gen.util.kotlinFileNames
 import dev.hsbrysk.protoc.gen.util.path
 
 object GeneratorRunner {
@@ -68,12 +68,14 @@ object GeneratorRunner {
         val reservedClassNames = javaClassFiles(filesToGenerate).flatMap { it.javaTopLevelClassNames }.toSet()
         val generators = compileOptions.mapNotNull { it.generator(reservedClassNames) }
 
-        return filesToGenerate
-            .filter { CompileOption.PROTO2 in compileOptions || !it.isProto2 }
+        val targetFiles = filesToGenerate.filter { CompileOption.PROTO2 in compileOptions || !it.isProto2 }
+        val kotlinFileNames = kotlinFileNames(targetFiles)
+
+        return targetFiles
             .map { fileDescriptor ->
                 val fileSpecBuilder = FileSpec.builder(
                     fileDescriptor.javaPackage,
-                    fileDescriptor.kotlinFileName,
+                    kotlinFileNames.getValue(fileDescriptor),
                 )
                 // The generated code calls deprecated Java APIs for deprecated fields / messages.
                 // Suppress the warnings only in the generated file (declarations themselves are marked
