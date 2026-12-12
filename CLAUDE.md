@@ -31,7 +31,7 @@ A protoc compiler plugin that generates useful extension code for Kotlin: `*OrNu
 ./gradlew ktlintFormat
 ```
 
-- The Kotlin code is compiled with a Java 17 toolchain (foojay-resolver auto-downloads the JDK). `allWarningsAsErrors = true`, so warnings fail the build.
+- The Kotlin code is compiled with a Java 17 toolchain (foojay-resolver auto-downloads the JDK). The Gradle daemon also runs on Java 17 (`gradle/gradle-daemon-jvm.properties`), regardless of `JAVA_HOME`. `allWarningsAsErrors = true`, so warnings fail the build.
 - Tests use JUnit 5 + assertk.
 
 ## Architecture
