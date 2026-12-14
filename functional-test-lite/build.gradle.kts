@@ -1,4 +1,5 @@
 import com.google.protobuf.gradle.id
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("conventions.kotlin")
@@ -23,6 +24,17 @@ sourceSets {
         kotlin {
             srcDir(functionalTest.dir("test/kotlin"))
         }
+    }
+}
+
+// Compile the generated code (main source set) for Java 8, like many Android projects (`jvmTarget = 1.8`),
+// to make sure that it doesn't depend on newer JVM targets. Tests are compiled and run with the Java 17 toolchain.
+tasks.compileJava {
+    options.release = 8
+}
+tasks.compileKotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_1_8
     }
 }
 

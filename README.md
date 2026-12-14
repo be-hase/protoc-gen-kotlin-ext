@@ -14,6 +14,9 @@ A protoc compiler plugin that generates useful extension code for Kotlin.
 
 Requires `protobuf-java` (or `protobuf-javalite`) 4.x or later.
 
+The plugin requires Java 17 or later to run (since v2.0.0; use the `jdk17` classifier). v1.x supports Java 8 with the
+`jdk8` classifier.
+
 To use editions, your `protoc` must also support the edition you use (tested with `protoc` 4.37.0).
 
 ## Features
@@ -97,7 +100,7 @@ protobuf {
     }
     plugins {
         id("kotlin-ext") {
-            artifact = "dev.hsbrysk:protoc-gen-kotlin-ext:<version>:jdk8@jar"
+            artifact = "dev.hsbrysk:protoc-gen-kotlin-ext:<version>:jdk17@jar"
         }
     }
     generateProtoTasks {
@@ -124,7 +127,7 @@ protobuf {
     }
     plugins {
         id("kotlin-ext") {
-            artifact = "dev.hsbrysk:protoc-gen-kotlin-ext:<version>:jdk8@jar"
+            artifact = "dev.hsbrysk:protoc-gen-kotlin-ext:<version>:jdk17@jar"
         }
     }
     generateProtoTasks {

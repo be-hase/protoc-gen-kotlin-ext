@@ -77,7 +77,7 @@ tasks.sonatypeCentralUpload {
     signingKeyPassphrase = providers.environmentVariable("SIGNING_PGP_PASSWORD").orNull
 
     val originalJar = tasks.jar.get().outputs.files.singleFile
-    val renamedJar = File(originalJar.path.removeSuffix(".jar") + "-jdk8.jar")
+    val renamedJar = File(originalJar.path.removeSuffix(".jar") + "-jdk17.jar")
     doFirst {
         originalJar.copyTo(renamedJar, overwrite = true)
     }
