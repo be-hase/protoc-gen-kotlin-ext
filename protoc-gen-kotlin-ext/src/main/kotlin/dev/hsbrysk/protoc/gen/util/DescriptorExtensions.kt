@@ -308,19 +308,16 @@ internal val FieldDescriptor.typeName: TypeName
         else -> typeName(this)
     }
 
-private fun typeName(descriptor: FieldDescriptor): TypeName {
-    @Suppress("WHEN_ENUM_CAN_BE_NULL_IN_JAVA")
-    return when (descriptor.javaType) {
-        JavaType.BOOLEAN -> BOOLEAN
-        JavaType.INT -> INT
-        JavaType.LONG -> LONG
-        JavaType.FLOAT -> FLOAT
-        JavaType.DOUBLE -> DOUBLE
-        JavaType.STRING -> STRING
-        JavaType.BYTE_STRING -> ByteString::class.asTypeName()
-        JavaType.ENUM -> ClassName(descriptor.enumType.javaPackage, descriptor.enumType.name)
-        JavaType.MESSAGE -> ClassName(descriptor.messageType.javaPackage, descriptor.messageType.name)
-    }
+private fun typeName(descriptor: FieldDescriptor): TypeName = when (checkNotNull(descriptor.javaType)) {
+    JavaType.BOOLEAN -> BOOLEAN
+    JavaType.INT -> INT
+    JavaType.LONG -> LONG
+    JavaType.FLOAT -> FLOAT
+    JavaType.DOUBLE -> DOUBLE
+    JavaType.STRING -> STRING
+    JavaType.BYTE_STRING -> ByteString::class.asTypeName()
+    JavaType.ENUM -> ClassName(descriptor.enumType.javaPackage, descriptor.enumType.name)
+    JavaType.MESSAGE -> ClassName(descriptor.messageType.javaPackage, descriptor.messageType.name)
 }
 
 private interface DescriptorWrapper {
